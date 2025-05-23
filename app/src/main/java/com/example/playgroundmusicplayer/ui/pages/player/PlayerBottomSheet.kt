@@ -1,0 +1,254 @@
+package com.example.playgroundmusicplayer.ui.pages.player
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
+import android.util.Log
+import androidx.annotation.RequiresApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
+import androidx.compose.material3.SheetState
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+import androidx.hilt.navigation.compose.hiltViewModel
+import coil3.compose.AsyncImage
+import com.example.playgroundmusicplayer.R
+import com.example.playgroundmusicplayer.domain.entity.commonentity.Track
+import com.example.playgroundmusicplayer.ui.pages.player.viewmodel.PlayerViewModel
+import com.example.playgroundmusicplayer.utils.PLAYER_TICK
+import com.example.playgroundmusicplayer.utils.PROGRESS_ELAPSED
+
+@RequiresApi(Build.VERSION_CODES.O)
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PlayerBottomSheet(
+    modifier: Modifier = Modifier,
+    sheetState: SheetState,
+    track: Track,
+    vm: PlayerViewModel = hiltViewModel(),
+    onDismiss: () -> Unit
+) {
+    val state = vm.uiState.collectAsState().value
+    val context = LocalContext.current
+    var progressMusic by remember { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(Unit) {
+        vm.initPlayer(track)
+        vm.playOrPauseMusic(
+            context = context,
+            uri = track.uri ?: "",
+            duration = track.durationMs ?: 0,
+            progress = 0f,
+            isPlayed = true
+        )
+    }
+
+    DisposableEffect(context) {
+        val intentFilter = IntentFilter()
+        intentFilter.addAction(PLAYER_TICK)
+        val broadcast = object : BroadcastReceiver() {
+            override fun onReceive(p0: Context?, p1: Intent?) {
+                val progressElapsed = p1?.getLongExtra(PROGRESS_ELAPSED, 0L)
+                Log.d("TAG_PROGRESS_ELAPSED", "progress: $progressElapsed")
+                progressMusic = progressElapsed?.toFloat() ?: 0f
+            }
+        }
+
+        ContextCompat.registerReceiver(
+            context,
+            broadcast,
+            intentFilter,
+            RECEIVER_NOT_EXPORTED
+        )
+
+        onDispose {
+            context.unregisterReceiver(broadcast)
+        }
+    }
+
+    ModalBottomSheet(
+        modifier = modifier.fillMaxHeight(),
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        properties = ModalBottomSheetProperties(),
+        dragHandle = {
+            Box(
+                modifier = modifier
+            )
+        },
+        containerColor = MaterialTheme.colorScheme.surfaceContainer
+    ) {
+        Column(modifier.padding(horizontal = 24.dp)) {
+            Spacer(modifier.padding(vertical = 24.dp))
+            Row(
+                modifier
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    Icons.Rounded.KeyboardArrowDown,
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clickable { onDismiss() },
+                    contentDescription = "",
+                    tint = Color.White
+                )
+                Text("Player Test", style = MaterialTheme.typography.titleMedium)
+                Icon(
+                    Icons.Rounded.MoreVert,
+                    modifier = Modifier.size(24.dp),
+                    contentDescription = "",
+                    tint = Color.White
+                )
+            }
+            Spacer(modifier.padding(vertical = 64.dp))
+            AsyncImage(
+                state.track?.album?.images?.get(0)?.url,
+                modifier = modifier
+                    .fillMaxWidth()
+                    .height(380.dp),
+                contentScale = ContentScale.Fit,
+                contentDescription = ""
+            )
+            Spacer(modifier.padding(vertical = 32.dp))
+            Text(
+                state.track?.name.toString(),
+                style = MaterialTheme.typography.titleLarge.copy(color = Color.White)
+            )
+            state.track?.artists?.let {
+                Text(
+                    it.joinToString(separator = ", ") { artist -> artist.name.toString() },
+                    style = MaterialTheme.typography.titleMedium.copy(color = Color.White)
+                )
+            }
+            Spacer(modifier.padding(vertical = 4.dp))
+            Slider(
+                value = progressMusic,
+                onValueChange = { progressMusic = it },
+                valueRange = 0f..state.durationTrack,
+                thumb = {
+                    Box(
+                        Modifier
+                            .size(14.dp)
+                            .background(Color.White, CircleShape)
+                    )
+                },
+                track = { sliderState ->
+                    SliderDefaults.Track(
+                        modifier = Modifier.height(8.dp),
+                        sliderState = sliderState, colors = SliderDefaults.colors(
+                            activeTrackColor = Color.White,
+                            inactiveTrackColor = Color.Gray
+                        ),
+                        thumbTrackGapSize = 0.dp,
+                        drawStopIndicator = null
+                    )
+                },
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.ic_previous),
+                    modifier = Modifier.size(32.dp),
+                    colorFilter = ColorFilter.tint(
+                        color = Color.White,
+                        blendMode = BlendMode.SrcIn
+                    ),
+                    contentDescription = ""
+                )
+                Spacer(modifier.padding(16.dp))
+                Box(
+                    modifier = Modifier
+                        .size(80.dp)
+                        .padding(8.dp)
+                        .background(color = Color.White, shape = CircleShape)
+                        .clickable {
+                            if (state.isPlay!!) {
+                                vm.pauseMusic(context)
+                            } else {
+                                Log.d("PROGRESS_MUSIC", "PROGRESS: $progressMusic")
+                                vm.playOrPauseMusic(
+                                    context = context,
+                                    uri = track.uri ?: "",
+                                    duration = track.durationMs ?: 0,
+                                    progress = progressMusic,
+                                    isPlayed = true
+                                )
+                            }
+
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        modifier = Modifier.size(24.dp),
+                        painter = if (state.isPlay == true)
+                            painterResource(R.drawable.ic_pause)
+                        else
+                            painterResource(R.drawable.ic_play),
+                        contentDescription = ""
+                    )
+                }
+                Spacer(modifier.padding(16.dp))
+                Image(
+                    painter = painterResource(R.drawable.ic_previous),
+                    modifier = Modifier
+                        .size(32.dp)
+                        .scale(scaleX = -1f, scaleY = 1f),
+                    colorFilter = ColorFilter.tint(
+                        color = Color.White,
+                        blendMode = BlendMode.SrcIn
+                    ),
+                    contentDescription = ""
+                )
+
+            }
+        }
+    }
+}
