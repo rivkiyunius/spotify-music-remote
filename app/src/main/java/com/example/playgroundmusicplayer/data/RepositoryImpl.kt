@@ -193,15 +193,17 @@ class RepositoryImpl @Inject constructor(
             when (val response = remoteDataSource.getPlaylist(playlistId).first()) {
                 is ApiResponse.Success -> {
                     val result = playlistMapper.mapToEntity(response.data)
+                    Log.d("TAG_PLAYLIST_IMAGE", result.toString())
                     emitAll(flowOf(Resource.Success(result)))
                 }
 
                 is ApiResponse.Error -> {
                     emitAll(flowOf(Resource.Error()))
+                    Log.d("TAG_PLAYLIST_ERRORR", response.errorMessage)
                 }
 
                 is ApiResponse.Empty -> {
-                    Log.d("TAG_EMPTY", "test")
+                    Log.d("TAG_EMPTY", response.toString())
                 }
             }
         }

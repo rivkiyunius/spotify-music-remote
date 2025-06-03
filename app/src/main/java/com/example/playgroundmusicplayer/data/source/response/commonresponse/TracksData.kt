@@ -10,7 +10,7 @@ data class TracksData(
     @SerializedName("limit")
     var limit: Int,
     @SerializedName("next")
-    var next: Int?,
+    var next: String?,
     @SerializedName("offset")
     var offset: Int,
     @SerializedName("previous")

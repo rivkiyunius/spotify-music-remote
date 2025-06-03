@@ -9,7 +9,7 @@ data class Playlist(
     var followers: Followers? = Followers(),
     var href: String? = DEFAULT_STRING,
     var id: String? = DEFAULT_STRING,
-    var images: List<Image?>? = listOf(),
+    var images: List<Image> = listOf(),
     var name: String? = DEFAULT_STRING,
     var owner: Owner? = Owner(),
     var primaryColor: String? = DEFAULT_STRING,

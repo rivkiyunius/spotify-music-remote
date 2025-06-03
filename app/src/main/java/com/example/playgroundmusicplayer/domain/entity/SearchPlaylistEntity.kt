@@ -9,7 +9,7 @@ data class SearchPlaylistEntity(
 ) {
     data class Playlists(
         var href: String? = DEFAULT_STRING,
-        var items: List<Playlist?>? = listOf(),
+        var items: List<Playlist> = listOf(),
         var limit: Int? = DEFAULT_INT,
         var next: String? = DEFAULT_STRING,
         var offset: Int? = DEFAULT_INT,

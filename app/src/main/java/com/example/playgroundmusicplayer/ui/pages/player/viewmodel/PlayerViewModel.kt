@@ -7,8 +7,6 @@ import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.playgroundmusicplayer.domain.entity.PlayerEntity
-import com.example.playgroundmusicplayer.domain.entity.UserTopTracks
 import com.example.playgroundmusicplayer.domain.entity.commonentity.Track
 import com.example.playgroundmusicplayer.domain.usecase.PauseMusicUseCase
 import com.example.playgroundmusicplayer.domain.usecase.PlayOrResumeMusicUseCase
@@ -17,6 +15,7 @@ import com.example.playgroundmusicplayer.service.PlaybackService
 import com.example.playgroundmusicplayer.utils.PAUSE
 import com.example.playgroundmusicplayer.utils.PLAY
 import com.example.playgroundmusicplayer.utils.PLAYBACK_ACTION
+import com.example.playgroundmusicplayer.utils.PROGRESS_ELAPSED
 import com.example.playgroundmusicplayer.utils.TRACK_INFO
 import com.example.playgroundmusicplayer.utils.millisecondsToSecond
 import com.example.playgroundmusicplayer.utils.secondToMillisecond
@@ -26,7 +25,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import kotlin.time.Duration.Companion.milliseconds
 
 @HiltViewModel
 class PlayerViewModel @Inject constructor(
@@ -37,11 +35,12 @@ class PlayerViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(PlayerUiState())
     val uiState: StateFlow<PlayerUiState> = _uiState
 
-    fun initPlayer(track: Track) {
+    fun initPlayer(track: Track, isFromMiniPlayer: Boolean) {
         _uiState.update { state ->
             state.copy(
                 track = track,
-                durationTrack = track.durationMs?.millisecondsToSecond()?.toFloat() ?: 1f
+                isPlay = isFromMiniPlayer,
+                durationTrack = track.durationMs.millisecondsToSecond().toFloat()
             )
         }
     }
@@ -64,15 +63,10 @@ class PlayerViewModel @Inject constructor(
                 when (it) {
                     is Resource.Success -> {
                         _uiState.update { state -> state.copy(isPlay = isPlayed) }
-                        val data = PlayerEntity(
-                            title = "Test",
-                            artist = "test",
-                            initialProgress = progress ?: 0f,
-                            durationMs = duration.toFloat()
-                        )
                         Intent(context, PlaybackService::class.java).also { service ->
                             service.putExtra(PLAYBACK_ACTION, PLAY)
-                            service.putExtra(TRACK_INFO, data)
+                            service.putExtra(TRACK_INFO, uiState.value.track)
+                            service.putExtra(PROGRESS_ELAPSED, progress?.toLong())
                             if (progress == 0f) context.stopService(service)
                             context.startService(service)
                         }
@@ -86,15 +80,16 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
-    fun pauseMusic(context: Context) {
+    fun pauseMusic(context: Context, progress: Float) {
         viewModelScope.launch {
             pauseMusicUseCase.invoke().collect {
                 when (it) {
                     is Resource.Success -> {
-                        Log.d("TAG_IS_PAUSED", "test")
                         _uiState.update { state -> state.copy(isPlay = false) }
                         Intent(context, PlaybackService::class.java).also { service ->
+                            Log.d("TAG_STOP_PROGRESS", progress.toString())
                             service.putExtra(PLAYBACK_ACTION, PAUSE)
+                            service.putExtra(PROGRESS_ELAPSED, progress)
                             context.startService(service)
                         }
                     }

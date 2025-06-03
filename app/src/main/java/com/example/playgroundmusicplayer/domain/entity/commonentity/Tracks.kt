@@ -7,7 +7,7 @@ data class Tracks(
     var href: String? = DEFAULT_STRING,
     var items: List<Item>? = listOf(),
     var limit: Int? = DEFAULT_INT,
-    var next: Int? = DEFAULT_INT,
+    var next: String? = DEFAULT_STRING,
     var offset: Int? = DEFAULT_INT,
     var previous: Int? = DEFAULT_INT,
     var total: Int? = DEFAULT_INT

@@ -1,8 +1,11 @@
 package com.example.playgroundmusicplayer.domain.entity.commonentity
 
+import android.os.Parcelable
 import com.example.playgroundmusicplayer.utils.DEFAULT_INT
 import com.example.playgroundmusicplayer.utils.DEFAULT_STRING
+import kotlinx.parcelize.Parcelize
 
+@Parcelize
 data class Album(
     var albumType: String? = DEFAULT_STRING,
     var artists: List<Artist>? = listOf(),
@@ -18,4 +21,4 @@ data class Album(
     var totalTracks: Int? = DEFAULT_INT,
     var type: String? = DEFAULT_STRING,
     var uri: String? = DEFAULT_STRING
-)
+): Parcelable

@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -49,7 +50,6 @@ import com.example.playgroundmusicplayer.ui.pages.playlist.viewmodel.PlaylistVie
 import com.example.playgroundmusicplayer.utils.DEFAULT_STRING
 
 @RequiresApi(Build.VERSION_CODES.O)
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlaylistPage(
     modifier: Modifier = Modifier,
@@ -57,10 +57,8 @@ fun PlaylistPage(
     playlistId: String,
     navigateTo: (route: String) -> Unit
 ) {
+    val context = LocalContext.current
     val state = viewModel.uiState.collectAsState().value
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var isShowBottomSheet by remember { mutableStateOf(false) }
-    var selectedTrack by remember { mutableStateOf(Track()) }
 
     LaunchedEffect(Unit) {
         viewModel.getPlaylist(playlistId)
@@ -69,17 +67,14 @@ fun PlaylistPage(
     PlaylistLayout(
         modifier = modifier,
         isLoading = state.isLoading,
-        playlist = state.playlist,
-        sheetState = sheetState,
-        isShowBottomSheet = isShowBottomSheet,
-        selectedTrack = selectedTrack,
-        statusShowBottomSheet = { status ->
-            isShowBottomSheet = status
-        },
-        onSelectedTrack = { track ->
-            selectedTrack = track
-        }
-    )
+        playlist = state.playlist
+    ) { track ->
+        viewModel.playOrPauseMusic(
+            context = context,
+            progress = 0f,
+            track = track
+        )
+    }
 }
 
 @RequiresApi(Build.VERSION_CODES.O)
@@ -89,11 +84,7 @@ fun PlaylistLayout(
     modifier: Modifier = Modifier,
     isLoading: Boolean,
     playlist: Playlist?,
-    sheetState: SheetState,
-    isShowBottomSheet: Boolean,
-    selectedTrack: Track? = Track(),
-    statusShowBottomSheet: (Boolean) -> Unit,
-    onSelectedTrack: (Track) -> Unit
+    onClickPlaylist: (Track) -> Unit
 ) {
     Scaffold(
         topBar = {
@@ -119,24 +110,15 @@ fun PlaylistLayout(
                     item {
                         playlist?.let {
                             HeaderPlaylist(
-                                imgUrl = it.images?.get(0)?.url.toString(),
+                                imgUrl = it.images[0].url.toString(),
                                 description = it.description.toString(),
                                 owner = it.owner ?: Owner()
                             )
                         }
                     }
                     showTracks(playlist?.tracks?.items ?: listOf()) {
-                        onSelectedTrack(it)
-                        statusShowBottomSheet(true)
+                        onClickPlaylist(it)
                     }
-                }
-            }
-            if (isShowBottomSheet) {
-                PlayerBottomSheet(
-                    sheetState = sheetState,
-                    track = selectedTrack ?: Track()
-                ) {
-                    statusShowBottomSheet(false)
                 }
             }
         }

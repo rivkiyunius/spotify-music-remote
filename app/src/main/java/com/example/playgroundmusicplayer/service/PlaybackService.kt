@@ -4,24 +4,24 @@ import android.app.Service
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
-import com.example.playgroundmusicplayer.domain.entity.PlayerEntity
+import android.util.Log
+import com.example.playgroundmusicplayer.domain.entity.commonentity.Track
 import com.example.playgroundmusicplayer.utils.PAUSE
 import com.example.playgroundmusicplayer.utils.PLAY
 import com.example.playgroundmusicplayer.utils.PLAYBACK_ACTION
 import com.example.playgroundmusicplayer.utils.PLAYER_TICK
 import com.example.playgroundmusicplayer.utils.PROGRESS_ELAPSED
+import com.example.playgroundmusicplayer.utils.PROGRESS_TRACK
 import com.example.playgroundmusicplayer.utils.TRACK_INFO
+import com.example.playgroundmusicplayer.utils.millisecondsToSecond
 import com.example.playgroundmusicplayer.utils.tickerFlow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.cancellable
-import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.yield
 
 
 class PlaybackService : Service() {
@@ -34,33 +34,37 @@ class PlaybackService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val action = intent?.getStringExtra(PLAYBACK_ACTION)
-        when (action) {
-            PLAY -> playPlayback(intent)
+        when (val action = intent?.getStringExtra(PLAYBACK_ACTION)) {
+            PLAY -> playPlayback(intent, action)
             PAUSE -> pausePlayback()
         }
 
         return START_STICKY
     }
 
-    private fun playPlayback(intent: Intent?) {
+    private fun playPlayback(intent: Intent?, playbackAction: String) {
+        progressPlayback = intent?.getLongExtra(PROGRESS_ELAPSED, 0L) ?: 0L
         val data =
             if (Build.VERSION.SDK_INT > Build.VERSION_CODES.TIRAMISU) intent?.getParcelableExtra(
                 TRACK_INFO,
-                PlayerEntity::class.java
+                Track::class.java
             ) else intent?.getParcelableExtra(TRACK_INFO)
+        val durationMs = data?.durationMs?.millisecondsToSecond()?.toLong() ?: 0L
         val progressIntent = Intent()
+        progressIntent.putExtra(TRACK_INFO, data)
+        progressIntent.putExtra(PLAYBACK_ACTION, playbackAction)
         job = serviceScope.launch {
-            tickerFlow(
-                data?.durationMs?.toLong() ?: 0L,
-                data?.initialProgress?.toLong() ?: 0L
-            )
+            tickerFlow(durationMs, progressPlayback)
                 .onEach { currentCoroutineContext().ensureActive() }
                 .collect {
-                    progressIntent.action = PLAYER_TICK
-                    progressIntent.putExtra(PROGRESS_ELAPSED, it)
-                    progressPlayback = it
-                    sendBroadcast(progressIntent)
+                    if (it == durationMs) {
+                        job?.cancel()
+                    } else {
+                        progressIntent.action = PLAYER_TICK
+                        progressIntent.putExtra(PROGRESS_ELAPSED, it)
+                        progressPlayback = it
+                        sendBroadcast(progressIntent)
+                    }
                 }
         }
     }

@@ -1,9 +1,20 @@
 package com.example.playgroundmusicplayer.ui.pages.playlist.viewmodel
 
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.playgroundmusicplayer.domain.entity.commonentity.Track
 import com.example.playgroundmusicplayer.domain.usecase.GetPlaylistUseCase
+import com.example.playgroundmusicplayer.domain.usecase.PlayOrResumeMusicUseCase
 import com.example.playgroundmusicplayer.domain.utils.Resource
+import com.example.playgroundmusicplayer.service.PlaybackService
+import com.example.playgroundmusicplayer.utils.PLAY
+import com.example.playgroundmusicplayer.utils.PLAYBACK_ACTION
+import com.example.playgroundmusicplayer.utils.TRACK_INFO
+import com.example.playgroundmusicplayer.utils.secondToMillisecond
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -12,7 +23,10 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
-class PlaylistViewModel @Inject constructor(private val getPlaylistUseCase: GetPlaylistUseCase) :
+class PlaylistViewModel @Inject constructor(
+    private val getPlaylistUseCase: GetPlaylistUseCase,
+    private val playOrResumeMusicUseCase: PlayOrResumeMusicUseCase
+) :
     ViewModel() {
 
     private val _uiState = MutableStateFlow(PlaylistUiState())
@@ -24,11 +38,47 @@ class PlaylistViewModel @Inject constructor(private val getPlaylistUseCase: GetP
             getPlaylistUseCase.invoke(playlistId).collect {
                 when (it) {
                     is Resource.Success -> {
-                        _uiState.update { state -> state.copy(playlist = it.data, isLoading = false) }
+                        _uiState.update { state ->
+                            state.copy(
+                                playlist = it.data,
+                                isLoading = false
+                            )
+                        }
                     }
 
                     is Resource.Error -> {
                         _uiState.update { state -> state.copy(isLoading = false) }
+                    }
+                }
+            }
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    fun playOrPauseMusic(
+        context: Context,
+        offset: Int? = 1,
+        progress: Float? = 0f,
+        track: Track
+    ) {
+        viewModelScope.launch {
+            playOrResumeMusicUseCase.invoke(
+                track.uri ?: "",
+                offset ?: 1,
+                progress?.toInt()?.secondToMillisecond() ?: 0
+            ).collect {
+                when (it) {
+                    is Resource.Success -> {
+                        Intent(context, PlaybackService::class.java).also { service ->
+                            service.putExtra(PLAYBACK_ACTION, PLAY)
+                            service.putExtra(TRACK_INFO, track)
+                            if (progress == 0f) context.stopService(service)
+                            context.startService(service)
+                        }
+                    }
+
+                    is Resource.Error -> {
+//                        _uiState.update { state -> state.copy(isPlay = false) }
                     }
                 }
             }

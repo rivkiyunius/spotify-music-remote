@@ -1,5 +1,8 @@
 package com.example.playgroundmusicplayer.domain.entity.commonentity
 
+import android.os.Parcelable
 import com.example.playgroundmusicplayer.utils.DEFAULT_STRING
+import kotlinx.parcelize.Parcelize
 
-data class ExternalIds(var isrc: String? = DEFAULT_STRING)
+@Parcelize
+data class ExternalIds(var isrc: String? = DEFAULT_STRING) : Parcelable

@@ -19,7 +19,7 @@ class PlaylistMapper @Inject constructor(
             externalUrls = externalUrlMapper.mapToEntity(model?.externalUrls),
             href = model?.href,
             id = model?.id,
-            images = imageMapper.mapListToEntities(model?.images),
+            images = nullImageFilter(imageMapper.mapListToEntities(model?.images)),
             name = model?.name,
             owner = ownerMapper.mapToEntity(model?.owner),
             primaryColor = model?.primaryColor,
@@ -32,7 +32,7 @@ class PlaylistMapper @Inject constructor(
     }
 
     private fun nullImageFilter(images: List<Image>): List<Image> {
-        val result = images.filter { it.url?.isNotEmpty() == true && it.url?.isNotBlank() == true }
+        val result = images.filter { it.url != null }
         return result
     }
 }

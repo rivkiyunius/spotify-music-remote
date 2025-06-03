@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
@@ -34,6 +35,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -50,6 +52,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
@@ -60,6 +63,7 @@ import com.example.playgroundmusicplayer.domain.entity.commonentity.Track
 import com.example.playgroundmusicplayer.ui.pages.player.viewmodel.PlayerViewModel
 import com.example.playgroundmusicplayer.utils.PLAYER_TICK
 import com.example.playgroundmusicplayer.utils.PROGRESS_ELAPSED
+import com.example.playgroundmusicplayer.utils.minuteFormat
 
 @RequiresApi(Build.VERSION_CODES.O)
 @OptIn(ExperimentalMaterial3Api::class)
@@ -69,6 +73,7 @@ fun PlayerBottomSheet(
     sheetState: SheetState,
     track: Track,
     vm: PlayerViewModel = hiltViewModel(),
+    isFromMiniPlayer: Boolean = false,
     onDismiss: () -> Unit
 ) {
     val state = vm.uiState.collectAsState().value
@@ -76,14 +81,16 @@ fun PlayerBottomSheet(
     var progressMusic by remember { mutableFloatStateOf(0f) }
 
     LaunchedEffect(Unit) {
-        vm.initPlayer(track)
-        vm.playOrPauseMusic(
-            context = context,
-            uri = track.uri ?: "",
-            duration = track.durationMs ?: 0,
-            progress = 0f,
-            isPlayed = true
-        )
+        vm.initPlayer(track, isFromMiniPlayer)
+        if (!isFromMiniPlayer) {
+            vm.playOrPauseMusic(
+                context = context,
+                uri = track.uri ?: "",
+                duration = track.durationMs,
+                progress = 0f,
+                isPlayed = true
+            )
+        }
     }
 
     DisposableEffect(context) {
@@ -121,11 +128,12 @@ fun PlayerBottomSheet(
         },
         containerColor = MaterialTheme.colorScheme.surfaceContainer
     ) {
-        Column(modifier.padding(horizontal = 24.dp)) {
+        Column {
             Spacer(modifier.padding(vertical = 24.dp))
             Row(
                 modifier
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -150,45 +158,63 @@ fun PlayerBottomSheet(
                 state.track?.album?.images?.get(0)?.url,
                 modifier = modifier
                     .fillMaxWidth()
-                    .height(380.dp),
+                    .height(380.dp)
+                    .padding(horizontal = 24.dp),
                 contentScale = ContentScale.Fit,
                 contentDescription = ""
             )
             Spacer(modifier.padding(vertical = 32.dp))
             Text(
                 state.track?.name.toString(),
+                modifier = Modifier.padding(horizontal = 24.dp),
                 style = MaterialTheme.typography.titleLarge.copy(color = Color.White)
             )
             state.track?.artists?.let {
                 Text(
                     it.joinToString(separator = ", ") { artist -> artist.name.toString() },
+                    modifier = Modifier.padding(horizontal = 24.dp),
                     style = MaterialTheme.typography.titleMedium.copy(color = Color.White)
                 )
             }
             Spacer(modifier.padding(vertical = 4.dp))
-            Slider(
-                value = progressMusic,
-                onValueChange = { progressMusic = it },
-                valueRange = 0f..state.durationTrack,
-                thumb = {
-                    Box(
-                        Modifier
-                            .size(14.dp)
-                            .background(Color.White, CircleShape)
-                    )
-                },
-                track = { sliderState ->
-                    SliderDefaults.Track(
-                        modifier = Modifier.height(8.dp),
-                        sliderState = sliderState, colors = SliderDefaults.colors(
-                            activeTrackColor = Color.White,
-                            inactiveTrackColor = Color.Gray
-                        ),
-                        thumbTrackGapSize = 0.dp,
-                        drawStopIndicator = null
-                    )
-                },
-            )
+            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+                Slider(
+                    modifier = Modifier.padding(horizontal = 18.dp),
+                    value = progressMusic,
+                    onValueChange = { progressMusic = it },
+                    valueRange = 0f..state.durationTrack,
+                    thumb = {
+                        Box(
+                            Modifier
+                                .size(13.dp)
+                                .background(Color.White, CircleShape)
+                        )
+                    },
+                    track = { sliderState ->
+                        SliderDefaults.Track(
+                            modifier = Modifier.height(4.dp),
+                            sliderState = sliderState, colors = SliderDefaults.colors(
+                                activeTrackColor = Color.White,
+                                inactiveTrackColor = Color.Gray
+                            ),
+                            thumbTrackGapSize = 0.dp,
+                            drawStopIndicator = null
+                        )
+                    },
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(progressMusic.minuteFormat(), style = MaterialTheme.typography.labelSmall)
+                Text(
+                    state.durationTrack.minuteFormat(),
+                    style = MaterialTheme.typography.labelSmall
+                )
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -211,13 +237,12 @@ fun PlayerBottomSheet(
                         .background(color = Color.White, shape = CircleShape)
                         .clickable {
                             if (state.isPlay!!) {
-                                vm.pauseMusic(context)
+                                vm.pauseMusic(context, progressMusic)
                             } else {
-                                Log.d("PROGRESS_MUSIC", "PROGRESS: $progressMusic")
                                 vm.playOrPauseMusic(
                                     context = context,
                                     uri = track.uri ?: "",
-                                    duration = track.durationMs ?: 0,
+                                    duration = track.durationMs,
                                     progress = progressMusic,
                                     isPlayed = true
                                 )
