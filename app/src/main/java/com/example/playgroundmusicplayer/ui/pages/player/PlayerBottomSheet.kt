@@ -74,7 +74,7 @@ fun PlayerBottomSheet(
     track: Track,
     vm: PlayerViewModel = hiltViewModel(),
     isFromMiniPlayer: Boolean = false,
-    onDismiss: () -> Unit
+    onDismiss: (Boolean) -> Unit
 ) {
     val state = vm.uiState.collectAsState().value
     val context = LocalContext.current
@@ -118,7 +118,7 @@ fun PlayerBottomSheet(
 
     ModalBottomSheet(
         modifier = modifier.fillMaxHeight(),
-        onDismissRequest = onDismiss,
+        onDismissRequest = { onDismiss(state.isPlay == true) },
         sheetState = sheetState,
         properties = ModalBottomSheetProperties(),
         dragHandle = {
@@ -141,7 +141,7 @@ fun PlayerBottomSheet(
                     Icons.Rounded.KeyboardArrowDown,
                     modifier = Modifier
                         .size(32.dp)
-                        .clickable { onDismiss() },
+                        .clickable { onDismiss(state.isPlay == true) },
                     contentDescription = "",
                     tint = Color.White
                 )

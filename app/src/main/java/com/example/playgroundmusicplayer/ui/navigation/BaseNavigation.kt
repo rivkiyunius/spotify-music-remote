@@ -209,8 +209,9 @@ fun BaseNavigation(
                     sheetState = sheetState,
                     track = state.playerInfo ?: Track(),
                     isFromMiniPlayer = true
-                ) {
+                ) { isPlay ->
                     isShowBottomSheet = false
+                    navigatorVM.updatePlaybackAction(isPlay)
                 }
             }
         }
