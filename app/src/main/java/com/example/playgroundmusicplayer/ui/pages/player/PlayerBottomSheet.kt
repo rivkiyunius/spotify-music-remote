@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
-import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -99,7 +98,6 @@ fun PlayerBottomSheet(
         val broadcast = object : BroadcastReceiver() {
             override fun onReceive(p0: Context?, p1: Intent?) {
                 val progressElapsed = p1?.getLongExtra(PROGRESS_ELAPSED, 0L)
-                Log.d("TAG_PROGRESS_ELAPSED", "progress: $progressElapsed")
                 progressMusic = progressElapsed?.toFloat() ?: 0f
             }
         }

@@ -45,6 +45,7 @@ import com.example.playgroundmusicplayer.domain.entity.commonentity.Track
 import com.example.playgroundmusicplayer.ui.navigation.bottomnavigation.BottomNavigationItem
 import com.example.playgroundmusicplayer.ui.navigation.bottomnavigation.CustomBottomNavigation
 import com.example.playgroundmusicplayer.ui.navigation.viewmodel.NavigationViewModel
+import com.example.playgroundmusicplayer.ui.pages.devices.DevicesBottomSheet
 import com.example.playgroundmusicplayer.ui.pages.home.HomePage
 import com.example.playgroundmusicplayer.ui.pages.login.LoginPage
 import com.example.playgroundmusicplayer.ui.pages.player.PlayerBottomSheet
@@ -72,7 +73,9 @@ fun BaseNavigation(
     var progressMusic by remember { mutableFloatStateOf(0f) }
     val navBackSentry by navController.currentBackStackEntryAsState()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetStateDevice = rememberModalBottomSheetState(skipPartiallyExpanded = false)
     var isShowBottomSheet by remember { mutableStateOf(false) }
+    var isShowBottomSheetDevice by remember { mutableStateOf(false) }
 
     navBackSentry?.destination?.let {
         isShowBottomNav = it.route != MusicScreen.Login.name
@@ -145,9 +148,8 @@ fun BaseNavigation(
                             progressMusic = progressMusic,
                             playerEntity = state.playerInfo ?: Track(),
                             isPlay = state.isPlay,
-                            onProgressChange = { progress ->
-                                progressMusic = progress
-                            },
+                            onProgressChange = { progress -> progressMusic = progress },
+                            onClickDevice = { isShowBottomSheetDevice = true },
                             onClickPlay = {
                                 if (state.isPlay) {
                                     navigatorVM.pauseMusic(context, progressMusic)
@@ -212,6 +214,11 @@ fun BaseNavigation(
                 ) { isPlay ->
                     isShowBottomSheet = false
                     navigatorVM.updatePlaybackAction(isPlay)
+                }
+            }
+            if (isShowBottomSheetDevice) {
+                DevicesBottomSheet(sheetState = sheetStateDevice) {
+                    isShowBottomSheetDevice = false
                 }
             }
         }

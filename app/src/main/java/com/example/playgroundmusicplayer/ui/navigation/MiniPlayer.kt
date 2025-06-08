@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -45,7 +46,8 @@ fun MiniPlayer(
     progressMusic: Float,
     isPlay: Boolean,
     onProgressChange: (Float) -> Unit,
-    onClickPlay: () -> Unit
+    onClickPlay: () -> Unit,
+    onClickDevice: () -> Unit
 ) {
     Surface(
         color = Color.DarkGray,
@@ -68,7 +70,7 @@ fun MiniPlayer(
                         .clip(RoundedCornerShape(4.dp)),
                     contentDescription = null
                 )
-                Spacer(Modifier.size(8.dp))
+                Spacer(Modifier.size(12.dp))
                 Column(Modifier.weight(weight = 1f)) {
                     Text(
                         playerEntity.name.toString(),
@@ -83,6 +85,14 @@ fun MiniPlayer(
                         style = MaterialTheme.typography.labelMedium.copy(color = Color.White)
                     )
                 }
+                Icon(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clickable { onClickDevice() },
+                    painter = painterResource(R.drawable.ic_device_speaker),
+                    tint = Color.White, contentDescription = null
+                )
+                Spacer(modifier = Modifier.size(8.dp))
                 Image(
                     painter = if (isPlay)
                         painterResource(R.drawable.ic_pause)
