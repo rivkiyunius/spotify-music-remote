@@ -1,7 +1,6 @@
 package com.example.playgroundmusicplayer.ui.pages.playlist
 
 import android.os.Build
-import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -21,17 +20,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -44,7 +37,7 @@ import com.example.playgroundmusicplayer.domain.entity.commonentity.Owner
 import com.example.playgroundmusicplayer.domain.entity.commonentity.Playlist
 import com.example.playgroundmusicplayer.domain.entity.commonentity.Track
 import com.example.playgroundmusicplayer.domain.entity.commonentity.Tracks
-import com.example.playgroundmusicplayer.ui.pages.player.PlayerBottomSheet
+import com.example.playgroundmusicplayer.ui.navigation.viewmodel.playback.PlaybackViewModel
 import com.example.playgroundmusicplayer.ui.pages.playlist.components.ItemPlaylist
 import com.example.playgroundmusicplayer.ui.pages.playlist.viewmodel.PlaylistViewModel
 import com.example.playgroundmusicplayer.utils.DEFAULT_STRING
@@ -54,11 +47,14 @@ import com.example.playgroundmusicplayer.utils.DEFAULT_STRING
 fun PlaylistPage(
     modifier: Modifier = Modifier,
     viewModel: PlaylistViewModel = hiltViewModel(),
+    playbackVm: PlaybackViewModel,
     playlistId: String,
+    openDevicesSheet: () -> Unit,
     navigateTo: (route: String) -> Unit
 ) {
     val context = LocalContext.current
     val state = viewModel.uiState.collectAsState().value
+    val playbackState = playbackVm.uiState.collectAsState().value
 
     LaunchedEffect(Unit) {
         viewModel.getPlaylist(playlistId)
@@ -68,12 +64,19 @@ fun PlaylistPage(
         modifier = modifier,
         isLoading = state.isLoading,
         playlist = state.playlist
-    ) { track ->
-        viewModel.playOrPauseMusic(
-            context = context,
-            progress = 0f,
-            track = track
-        )
+    ) { uri, offset, track ->
+        if (playbackState.device == null) {
+            openDevicesSheet()
+        } else {
+            viewModel.playOrPauseMusic(
+                context = context,
+                progress = 0f,
+                offset = offset,
+                track = track,
+                uri = uri,
+                deviceId = playbackState.device.id
+            )
+        }
     }
 }
 
@@ -84,7 +87,7 @@ fun PlaylistLayout(
     modifier: Modifier = Modifier,
     isLoading: Boolean,
     playlist: Playlist?,
-    onClickPlaylist: (Track) -> Unit
+    onClickPlaylist: (String, Int, Track) -> Unit
 ) {
     Scaffold(
         topBar = {
@@ -116,8 +119,8 @@ fun PlaylistLayout(
                             )
                         }
                     }
-                    showTracks(playlist?.tracks?.items ?: listOf()) {
-                        onClickPlaylist(it)
+                    showTracks(playlist?.tracks?.items ?: listOf()) { offset, track ->
+                        onClickPlaylist(playlist?.uri ?: DEFAULT_STRING,offset, track)
                     }
                 }
             }
@@ -151,13 +154,13 @@ fun HeaderPlaylist(
     }
 }
 
-fun LazyListScope.showTracks(items: List<Tracks.Item>, onClick: (Track) -> Unit) {
+fun LazyListScope.showTracks(items: List<Tracks.Item>, onClick: (Int, Track) -> Unit) {
     items(items.size) { index ->
         items[index].track?.let {
             ItemPlaylist(
                 modifier = Modifier
                     .padding(vertical = 8.dp)
-                    .clickable { onClick(it) },
+                    .clickable { onClick(index, it)},
                 imageUrl = it.album?.images?.get(0)?.url.toString(),
                 titleTracks = it.name.toString(),
                 artist = it.artists?.joinToString(separator = ", ") { artist -> artist.name.toString() }

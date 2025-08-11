@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.playgroundmusicplayer.ui.navigation.MusicScreen
+import com.example.playgroundmusicplayer.ui.navigation.Routes
 import com.example.playgroundmusicplayer.ui.pages.home.components.HeadersProfile
 import com.example.playgroundmusicplayer.ui.pages.home.components.LastListenMusic
 import com.example.playgroundmusicplayer.ui.pages.home.components.SectionHorizontalPlaylist
@@ -24,7 +25,7 @@ import com.example.playgroundmusicplayer.ui.pages.home.viewmodel.HomeViewModel
 fun HomePage(
     modifier: Modifier = Modifier,
     homeVM: HomeViewModel = hiltViewModel(),
-    navigateTo: (route: String) -> Unit
+    navigateTo: (route: Routes) -> Unit
 ) {
     val state = homeVM.uiState.collectAsState().value
 //    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -70,7 +71,7 @@ fun HomePage(
                         playlist = state.biggestPlaylist?.playlists?.items ?: listOf()
                     ) { playlistId ->
 //                        showBottomSheet = true
-                        navigateTo("${MusicScreen.Playlist.name}/$playlistId")
+                        navigateTo(Routes.Playlist(playlistId = playlistId))
                     }
                 }
 //                if (showBottomSheet) {

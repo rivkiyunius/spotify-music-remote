@@ -32,9 +32,7 @@ class HomeViewModel @Inject constructor(
     init {
         getUserProfile()
         getUserTopArtist()
-//        getUserTopTracks()
         getSearchPlaylist("Today's biggest playlist")
-        getDevices()
     }
 
     private fun getUserProfile() {
@@ -94,29 +92,6 @@ class HomeViewModel @Inject constructor(
                     is Resource.Success -> {
                         Log.d("TAG_PLAYLIST", "playlist: ${it.data?.playlists?.items?.size}")
                         _uiState.update { state -> state.copy(biggestPlaylist = it.data) }
-                    }
-
-                    is Resource.Error -> {
-                        Log.d("TAG_ERROR", it.message.toString())
-                    }
-                }
-            }
-        }
-    }
-
-    fun getDevices() {
-        viewModelScope.launch {
-            getDevicesUseCase.invoke().collect {
-                when (it) {
-                    is Resource.Success -> {
-                        val activeDevice =
-                            it.data?.devices?.find { device -> device.isActive == true }
-                        _uiState.update { state ->
-                            state.copy(
-                                devices = it.data,
-                                selectedDevice = activeDevice
-                            )
-                        }
                     }
 
                     is Resource.Error -> {

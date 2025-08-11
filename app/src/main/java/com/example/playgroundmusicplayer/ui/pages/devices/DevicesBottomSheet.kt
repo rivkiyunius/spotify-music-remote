@@ -1,6 +1,7 @@
 package com.example.playgroundmusicplayer.ui.pages.devices
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,11 +30,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -49,15 +53,21 @@ import com.example.playgroundmusicplayer.ui.pages.devices.viewmodel.DevicesViewM
 fun DevicesBottomSheet(
     modifier: Modifier = Modifier,
     sheetState: SheetState,
-    viewModel: DevicesViewModel = hiltViewModel(),
+    viewModel: DevicesViewModel,
+    onClickDevice: (Devices.Device) -> Unit,
     onDismiss: () -> Unit
 ) {
     val state = viewModel.uiState.collectAsState().value
 
+    LaunchedEffect(Unit) {
+        viewModel.getDevices()
+    }
+
     DevicesLayout(
         sheetState = sheetState,
         uiState = state,
-        onDismiss = onDismiss
+        onDismiss = onDismiss,
+        onClickDevice = onClickDevice
     )
 }
 
@@ -67,7 +77,8 @@ fun DevicesLayout(
     modifier: Modifier = Modifier,
     sheetState: SheetState,
     uiState: DeviceUiState,
-    onDismiss: () -> Unit
+    onClickDevice: (Devices.Device) -> Unit,
+    onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(
         sheetState = sheetState,
@@ -108,13 +119,10 @@ fun DevicesLayout(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                painter = if (uiState.activeDevice?.type.equals(
-                                        "smartphone",
-                                        ignoreCase = false
-                                    )
-                                )
+                                painter = if (uiState.activeDevice?.type.equals("smartphone", ignoreCase = false))
                                     painterResource(R.drawable.ic_device_mobile)
-                                else painterResource(R.drawable.ic_device_laptop),
+                                else
+                                    painterResource(R.drawable.ic_device_laptop),
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary
                             )
@@ -178,15 +186,22 @@ fun DevicesLayout(
                     )
                 )
             }
-            devicesItem(uiState.devices ?: listOf())
+            devicesItem(uiState.devices ?: listOf()) { onClickDevice(it) }
         }
     }
 }
 
-fun LazyListScope.devicesItem(devices: List<Devices.Device>) {
+fun LazyListScope.devicesItem(
+    devices: List<Devices.Device>,
+    onClickDevice: (Devices.Device) -> Unit
+) {
     items(devices.size) { index ->
         Row(
-            modifier = Modifier.padding(vertical = 8.dp, horizontal = 16.dp),
+            modifier = Modifier
+                .padding(vertical = 8.dp, horizontal = 16.dp)
+                .clickable {
+                    onClickDevice(devices[index])
+                },
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(

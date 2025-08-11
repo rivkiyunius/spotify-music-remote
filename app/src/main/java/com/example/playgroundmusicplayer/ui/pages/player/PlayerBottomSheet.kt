@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
+import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -71,7 +72,7 @@ fun PlayerBottomSheet(
     modifier: Modifier = Modifier,
     sheetState: SheetState,
     track: Track,
-    vm: PlayerViewModel = hiltViewModel(),
+    vm: PlayerViewModel,
     isFromMiniPlayer: Boolean = false,
     onDismiss: (Boolean) -> Unit
 ) {
@@ -81,15 +82,6 @@ fun PlayerBottomSheet(
 
     LaunchedEffect(Unit) {
         vm.initPlayer(track, isFromMiniPlayer)
-        if (!isFromMiniPlayer) {
-            vm.playOrPauseMusic(
-                context = context,
-                uri = track.uri ?: "",
-                duration = track.durationMs,
-                progress = 0f,
-                isPlayed = true
-            )
-        }
     }
 
     DisposableEffect(context) {

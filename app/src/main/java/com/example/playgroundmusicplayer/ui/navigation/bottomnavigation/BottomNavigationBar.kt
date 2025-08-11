@@ -21,42 +21,43 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.example.playgroundmusicplayer.ui.navigation.Routes
 
-@Composable
-fun BottomNavigationBar(
-    modifier: Modifier = Modifier,
-    navigationItems: List<BottomNavigationItem>,
-    selectedIndex: Int,
-    onSelect: (Int, String) -> Unit
-) {
-    NavigationBar(
-        modifier,
-        containerColor = Color.Transparent,
-        tonalElevation = 0.dp
-    ) {
-        navigationItems.forEachIndexed { index, item ->
-            NavigationBarItem(
-                selected = selectedIndex == index,
-                onClick = { onSelect(index, item.route) },
-                icon = { Icon(imageVector = item.icon, contentDescription = item.title) },
-                label = { Text(item.title) },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = Color.White,
-                    selectedTextColor = Color.White,
-                    unselectedIconColor = Color.Gray,
-                    unselectedTextColor = Color.Gray
-                )
-            )
-        }
-    }
-}
+//@Composable
+//fun BottomNavigationBar(
+//    modifier: Modifier = Modifier,
+//    navigationItems: List<BottomNavigationItem>,
+//    selectedIndex: Int,
+//    onSelect: (Int, String) -> Unit
+//) {
+//    NavigationBar(
+//        modifier,
+//        containerColor = Color.Transparent,
+//        tonalElevation = 0.dp
+//    ) {
+//        navigationItems.forEachIndexed { index, item ->
+//            NavigationBarItem(
+//                selected = selectedIndex == index,
+//                onClick = { onSelect(index, item.route) },
+//                icon = { Icon(imageVector = item.icon, contentDescription = item.title) },
+//                label = { Text(item.title) },
+//                colors = NavigationBarItemDefaults.colors(
+//                    selectedIconColor = Color.White,
+//                    selectedTextColor = Color.White,
+//                    unselectedIconColor = Color.Gray,
+//                    unselectedTextColor = Color.Gray
+//                )
+//            )
+//        }
+//    }
+//}
 
 @Composable
 fun CustomBottomNavigation(
     modifier: Modifier = Modifier,
     navigationItems: List<BottomNavigationItem>,
     selectedIndex: Int,
-    onSelect: (Int, String) -> Unit
+    onSelect: (Int, Routes) -> Unit
 ) {
     LazyRow(
         Modifier
@@ -69,7 +70,7 @@ fun CustomBottomNavigation(
         items(count = navigationItems.size) { index ->
             Column(Modifier
                 .clickable {
-                    onSelect(index, navigationItems[index].route)
+                    onSelect(index, navigationItems[index].routes)
                 }) {
                 Icon(
                     modifier = Modifier.size(32.dp),

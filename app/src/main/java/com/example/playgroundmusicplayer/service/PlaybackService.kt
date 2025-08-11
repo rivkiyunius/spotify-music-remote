@@ -4,15 +4,8 @@ import android.app.Service
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
-import android.util.Log
 import com.example.playgroundmusicplayer.domain.entity.commonentity.Track
-import com.example.playgroundmusicplayer.utils.PAUSE
-import com.example.playgroundmusicplayer.utils.PLAY
-import com.example.playgroundmusicplayer.utils.PLAYBACK_ACTION
-import com.example.playgroundmusicplayer.utils.PLAYER_TICK
-import com.example.playgroundmusicplayer.utils.PROGRESS_ELAPSED
-import com.example.playgroundmusicplayer.utils.PROGRESS_TRACK
-import com.example.playgroundmusicplayer.utils.TRACK_INFO
+import com.example.playgroundmusicplayer.utils.*
 import com.example.playgroundmusicplayer.utils.millisecondsToSecond
 import com.example.playgroundmusicplayer.utils.tickerFlow
 import kotlinx.coroutines.CoroutineScope
@@ -35,15 +28,44 @@ class PlaybackService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (val action = intent?.getStringExtra(PLAYBACK_ACTION)) {
-            PLAY -> playPlayback(intent, action)
+            PLAY -> playTrack(intent, action)
+            NEXT -> nextTrack(intent, action)
             PAUSE -> pausePlayback()
         }
 
         return START_STICKY
     }
 
-    private fun playPlayback(intent: Intent?, playbackAction: String) {
+    private fun playTrack(intent: Intent?, playbackAction: String) {
         progressPlayback = intent?.getLongExtra(PROGRESS_ELAPSED, 0L) ?: 0L
+        val data =
+            if (Build.VERSION.SDK_INT > Build.VERSION_CODES.TIRAMISU) intent?.getParcelableExtra(
+                TRACK_INFO,
+                Track::class.java
+            ) else intent?.getParcelableExtra(TRACK_INFO)
+        val durationMs = data?.durationMs?.millisecondsToSecond()?.toLong() ?: 0L
+        val progressIntent = Intent()
+        progressIntent.putExtra(TRACK_INFO, data)
+        progressIntent.putExtra(PLAYBACK_ACTION, playbackAction)
+        job = serviceScope.launch {
+            tickerFlow(durationMs, progressPlayback)
+                .onEach { currentCoroutineContext().ensureActive() }
+                .collect {
+                    if (it == durationMs) {
+                        progressIntent.putExtra(FINISH_TRACK, true)
+                        job?.cancel()
+                    } else {
+                        progressIntent.action = PLAYER_TICK
+                        progressIntent.putExtra(PROGRESS_ELAPSED, it)
+                        progressPlayback = it
+                        sendBroadcast(progressIntent)
+                    }
+                }
+        }
+    }
+
+    private fun nextTrack(intent: Intent?, playbackAction: String) {
+        progressPlayback = 0L
         val data =
             if (Build.VERSION.SDK_INT > Build.VERSION_CODES.TIRAMISU) intent?.getParcelableExtra(
                 TRACK_INFO,

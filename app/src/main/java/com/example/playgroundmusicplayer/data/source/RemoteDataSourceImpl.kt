@@ -33,8 +33,8 @@ class RemoteDataSourceImpl @Inject constructor(
     override suspend fun getDevices(): Flow<ApiResponse<DevicesData?>> =
         getResponse(dispatcher) { apiService.getDevices() }
 
-    override suspend fun playOrResumeMusic(playerRequest: PlayerRequestData): Flow<ApiResponse<EmptyResponse?>> =
-        getResponse(dispatcher) { apiService.playOrResumeMusic(playerRequest) }
+    override suspend fun playOrResumeMusic(deviceId: String, playerRequest: PlayerRequestData): Flow<ApiResponse<EmptyResponse?>> =
+        getResponse(dispatcher) { apiService.playOrResumeMusic(deviceId, playerRequest) }
 
     override suspend fun pauseMusic(): Flow<ApiResponse<String?>> =
         getResponse(dispatcher) { apiService.pauseMusic() }

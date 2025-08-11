@@ -7,7 +7,6 @@ import android.content.IntentFilter
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -35,20 +34,23 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
+import androidx.navigation.toRoute
 import com.example.playgroundmusicplayer.domain.entity.commonentity.Track
+import com.example.playgroundmusicplayer.ui.base.customviewmodel.WithViewModelStoreOwner
 import com.example.playgroundmusicplayer.ui.navigation.bottomnavigation.BottomNavigationItem
 import com.example.playgroundmusicplayer.ui.navigation.bottomnavigation.CustomBottomNavigation
-import com.example.playgroundmusicplayer.ui.navigation.viewmodel.NavigationViewModel
+import com.example.playgroundmusicplayer.ui.navigation.viewmodel.navigation.NavigationViewModel
+import com.example.playgroundmusicplayer.ui.navigation.viewmodel.playback.PlaybackViewModel
 import com.example.playgroundmusicplayer.ui.pages.devices.DevicesBottomSheet
+import com.example.playgroundmusicplayer.ui.pages.devices.viewmodel.DevicesViewModel
 import com.example.playgroundmusicplayer.ui.pages.home.HomePage
 import com.example.playgroundmusicplayer.ui.pages.login.LoginPage
 import com.example.playgroundmusicplayer.ui.pages.player.PlayerBottomSheet
+import com.example.playgroundmusicplayer.ui.pages.player.viewmodel.PlayerViewModel
 import com.example.playgroundmusicplayer.ui.pages.playlist.PlaylistPage
 import com.example.playgroundmusicplayer.utils.DEFAULT_STRING
 import com.example.playgroundmusicplayer.utils.PLAY
@@ -64,10 +66,13 @@ import com.example.playgroundmusicplayer.utils.millisecondsToSecond
 fun BaseNavigation(
     modifier: Modifier,
     navController: NavHostController = rememberNavController(),
-    navigatorVM: NavigationViewModel = hiltViewModel()
+    navigatorVM: NavigationViewModel = hiltViewModel(),
+    playbackVm: PlaybackViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
-    val state = navigatorVM.uiState.collectAsState().value
+    val navigationState = navigatorVM.uiState.collectAsState().value
+    val playbackState = playbackVm.uiState.collectAsState().value
+
     var selectedIndex by remember { mutableIntStateOf(0) }
     var isShowBottomNav by remember { mutableStateOf(false) }
     var progressMusic by remember { mutableFloatStateOf(0f) }
@@ -77,35 +82,39 @@ fun BaseNavigation(
     var isShowBottomSheet by remember { mutableStateOf(false) }
     var isShowBottomSheetDevice by remember { mutableStateOf(false) }
 
-    navBackSentry?.destination?.let {
-        isShowBottomNav = it.route != MusicScreen.Login.name
-    }
 
     val listBottomNavigation = listOf(
         BottomNavigationItem(
             title = stringResource(MusicScreen.Home.title),
             icon = Icons.Rounded.Home,
-            route = stringResource(MusicScreen.Home.route)
+            routes = Routes.Home
         ),
         BottomNavigationItem(
             title = stringResource(MusicScreen.Search.title),
             icon = Icons.Rounded.Search,
-            route = stringResource(MusicScreen.Search.route)
+            routes = Routes.Search
         )
     )
 
     LaunchedEffect(key1 = Unit) {
         navigatorVM.getToken()
+        navBackSentry?.destination?.let {
+            isShowBottomNav = it.route != Routes.Login.toString()
+        }
     }
 
-    LaunchedEffect(key1 = state.hasBeenLogin) {
-        if (state.hasBeenLogin) {
-            navController.navigate(MusicScreen.Home.name) {
-                popUpTo(MusicScreen.Login.name) {
+    LaunchedEffect(key1 = navigationState.hasBeenLogin) {
+        if (navigationState.hasBeenLogin) {
+            navController.navigate(Routes.Home) {
+                popUpTo(Routes.Login) {
                     inclusive = true
                 }
             }
         }
+    }
+
+    LaunchedEffect(key1 = navigationState.hasBeenLogin) {
+        playbackVm.getDevice()
     }
 
     DisposableEffect(context) {
@@ -118,8 +127,9 @@ fun BaseNavigation(
                 val trackInfo = p1?.getParcelableExtra(TRACK_INFO, Track::class.java)
                 val playbackAction = p1?.getStringExtra(PLAYBACK_ACTION)
                 progressMusic = progressElapsed?.toFloat() ?: 0f
-                navigatorVM.savePlayerInfo(trackInfo ?: Track())
-                navigatorVM.updatePlaybackAction(playbackAction == PLAY)
+
+                playbackVm.savePlayerInfo(trackInfo ?: Track())
+                playbackVm.updatePlaybackAction(playbackAction == PLAY)
             }
         }
 
@@ -146,20 +156,18 @@ fun BaseNavigation(
                                 isShowBottomSheet = true
                             },
                             progressMusic = progressMusic,
-                            playerEntity = state.playerInfo ?: Track(),
-                            isPlay = state.isPlay,
+                            playerEntity = playbackState.playerInfo ?: Track(),
+                            isPlay = playbackState.isPlay,
                             onProgressChange = { progress -> progressMusic = progress },
                             onClickDevice = { isShowBottomSheetDevice = true },
                             onClickPlay = {
-                                if (state.isPlay) {
-                                    navigatorVM.pauseMusic(context, progressMusic)
+                                if (playbackState.isPlay) {
+                                    playbackVm.pauseMusic(context, progressMusic)
                                 } else {
-                                    navigatorVM.playOrPauseMusic(
+                                    playbackVm.playOrResumeMusic(
                                         context = context,
-                                        uri = state.playerInfo?.uri ?: DEFAULT_STRING,
+                                        uri = playbackState.playerInfo?.uri ?: DEFAULT_STRING,
                                         progress = progressMusic,
-                                        duration = state.playerInfo?.durationMs?.millisecondsToSecond()
-                                            ?: 0,
                                         isPlayed = true
                                     )
                                 }
@@ -177,49 +185,67 @@ fun BaseNavigation(
             }
         }
     ) { innerPadding ->
-        Box {
-            NavHost(
-                modifier = modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-                navController = navController,
-                startDestination = MusicScreen.Login.name
-            ) {
-                composable(MusicScreen.Login.name) {
-                    LoginPage()
+        NavHost(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            navController = navController,
+            startDestination = navigationState.initialNavigation,
+        ) {
+
+            composable<Routes.Login> {
+                LoginPage()
+            }
+            composable<Routes.Home> { _ ->
+                HomePage(modifier = Modifier) { route ->
+                    navController.navigate(route)
                 }
-                composable(MusicScreen.Home.name) { _ ->
-                    HomePage(modifier = Modifier) { route ->
-                        navController.navigate(route)
-                    }
-                }
-                composable(
-                    route = "${MusicScreen.Playlist.name}/{playlistId}",
-                    arguments = listOf(navArgument("playlistId") { type = NavType.StringType })
-                ) { backStackSentry ->
-                    val playlistId = backStackSentry.arguments?.getString("playlistId")
-                    playlistId?.let {
-                        PlaylistPage(playlistId = it) { route ->
-                            navController.navigate(route)
-                        }
-                    }
+            }
+            composable<Routes.Playlist> { backStackSentry ->
+                val playlistId = backStackSentry.toRoute<Routes.Playlist>().playlistId
+                PlaylistPage(playlistId = playlistId, playbackVm = playbackVm,
+                    openDevicesSheet = {
+                    isShowBottomSheetDevice = true
+                }) { route ->
+                    navController.navigate(route)
 
                 }
             }
-            if (isShowBottomSheet) {
+        }
+        if (isShowBottomSheet) {
+            val playerVm = hiltViewModel<PlayerViewModel>()
+            WithViewModelStoreOwner(sheetState.isVisible) {
                 PlayerBottomSheet(
                     sheetState = sheetState,
-                    track = state.playerInfo ?: Track(),
+                    track = playbackState.playerInfo ?: Track(),
+                    vm = playerVm,
                     isFromMiniPlayer = true
                 ) { isPlay ->
                     isShowBottomSheet = false
-                    navigatorVM.updatePlaybackAction(isPlay)
+                    playbackVm.updatePlaybackAction(isPlay)
                 }
             }
-            if (isShowBottomSheetDevice) {
-                DevicesBottomSheet(sheetState = sheetStateDevice) {
-                    isShowBottomSheetDevice = false
-                }
+        }
+        if (isShowBottomSheetDevice) {
+            val devicesVm = hiltViewModel<DevicesViewModel>()
+            WithViewModelStoreOwner(sheetStateDevice.isVisible) {
+                DevicesBottomSheet(
+                    sheetState = sheetStateDevice,
+                    viewModel = devicesVm,
+                    onClickDevice = { device ->
+                        playbackVm.playOrResumeMusic(
+                            context = context,
+                            uri = playbackState.playerInfo?.uri.toString(),
+                            progress = progressMusic,
+                            device = device,
+                            isPlayed = true,
+                        )
+                        isShowBottomSheetDevice = false
+                    },
+                    onDismiss = {
+                        isShowBottomSheetDevice = false
+                    },
+                )
             }
         }
     }

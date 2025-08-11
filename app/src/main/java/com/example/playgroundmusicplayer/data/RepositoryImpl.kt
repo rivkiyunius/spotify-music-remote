@@ -126,12 +126,14 @@ class RepositoryImpl @Inject constructor(
     }
 
     override suspend fun playOrResumeMusic(
+        deviceId: String,
         request: PlayerRequest
     ): Flow<Resource<EmptyEntity>> {
         val requestData = requestMapper.mapEntityToData(request)
         return flow {
             when (val response =
-                remoteDataSource.playOrResumeMusic(requestData.removeUnusedRequest()).first()) {
+                remoteDataSource.playOrResumeMusic(deviceId, requestData.removeUnusedRequest())
+                    .first()) {
                 is ApiResponse.Success -> {
                     val result = response.data?.let { emptyMapper.mapToEntity(it) }
                     emitAll(flowOf(Resource.Success(result ?: EmptyEntity())))

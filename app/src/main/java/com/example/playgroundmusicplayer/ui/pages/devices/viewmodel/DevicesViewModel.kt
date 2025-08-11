@@ -23,7 +23,7 @@ class DevicesViewModel @Inject constructor(private val getDevicesUseCase: GetDev
         getDevices()
     }
 
-    private fun getDevices() {
+    fun getDevices() {
         viewModelScope.launch {
             getDevicesUseCase().collect {
                 when (it) {

@@ -18,7 +18,7 @@ interface Repository {
     suspend fun getUserTopArtist(): Flow<Resource<List<UserTopArtist>>>
     suspend fun getUserTopTracks(): Flow<Resource<List<UserTopTracks>>>
     suspend fun getDevices(): Flow<Resource<Devices>>
-    suspend fun playOrResumeMusic(request: PlayerRequest): Flow<Resource<EmptyEntity>>
+    suspend fun playOrResumeMusic(deviceId: String, request: PlayerRequest): Flow<Resource<EmptyEntity>>
     suspend fun pauseMusic(): Flow<Resource<String>>
     suspend fun getSearchPlaylists(querySearch: String): Flow<Resource<SearchPlaylistEntity>>
     suspend fun getPlaylist(playlistId: String): Flow<Resource<Playlist>>

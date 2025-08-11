@@ -8,6 +8,7 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.dagger.hilt)
     alias(libs.plugins.parcelable)
+    alias(libs.plugins.serialization)
 }
 
 val properties = Properties()

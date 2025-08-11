@@ -1,30 +1,29 @@
 package com.example.playgroundmusicplayer.domain.usecase
 
-import android.util.Log
 import com.example.playgroundmusicplayer.domain.entity.EmptyEntity
 import com.example.playgroundmusicplayer.domain.entity.PlayerRequest
+import com.example.playgroundmusicplayer.domain.entity.TracksRequest
 import com.example.playgroundmusicplayer.domain.repository.Repository
-import com.example.playgroundmusicplayer.domain.usecase.base.BaseUseCaseMultiParam
+import com.example.playgroundmusicplayer.domain.usecase.base.BaseUseCaseWithRequest
 import com.example.playgroundmusicplayer.domain.utils.Resource
 import kotlinx.coroutines.flow.Flow
 
 interface PlayOrResumeMusicUseCase :
-    BaseUseCaseMultiParam<String, Int, Int, Flow<Resource<EmptyEntity>>> {
-    override suspend fun invoke(p1: String, p2: Int, p3: Int): Flow<Resource<EmptyEntity>>
+    BaseUseCaseWithRequest<TracksRequest, Flow<Resource<EmptyEntity>>> {
+    override suspend fun invoke(param: TracksRequest): Flow<Resource<EmptyEntity>>
 }
 
 class PlayOrPauseMusicUseCaseImpl(private val repository: Repository) : PlayOrResumeMusicUseCase {
-    override suspend fun invoke(p1: String, p2: Int, p3: Int): Flow<Resource<EmptyEntity>> {
-        Log.d("PROGRESS_MUSIC", "PROGRESS: $p3")
-        val request = PlayerRequest(positionMs = p3).also {
-            if (p1.contains(Regex.fromLiteral("track"))) {
-                it.uris = listOf(p1)
+    override suspend fun invoke(param: TracksRequest): Flow<Resource<EmptyEntity>> {
+        val request = PlayerRequest(positionMs = param.progress).also {
+            if (param.uri.contains(Regex.fromLiteral("track"))) {
+                it.uris = listOf(param.uri)
             } else {
-                it.contextUri = p1
-                it.offset = PlayerRequest.OffsetData(p2)
+                it.contextUri = param.uri
+                it.offset = PlayerRequest.OffsetData(param.offset)
             }
         }
-        return repository.playOrResumeMusic(request)
+        return repository.playOrResumeMusic(param.deviceId, request)
     }
 
 }

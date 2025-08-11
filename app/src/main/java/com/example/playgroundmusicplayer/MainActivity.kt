@@ -1,15 +1,17 @@
 package com.example.playgroundmusicplayer
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.annotation.RequiresApi
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import com.example.playgroundmusicplayer.ui.navigation.BaseNavigation
-import com.example.playgroundmusicplayer.ui.navigation.viewmodel.NavigationViewModel
+import com.example.playgroundmusicplayer.ui.navigation.viewmodel.navigation.NavigationViewModel
 import com.example.playgroundmusicplayer.ui.theme.PlaygroundMusicPlayerTheme
 import com.example.playgroundmusicplayer.utils.SpotifyAuth
 import com.spotify.sdk.android.auth.AuthorizationClient
@@ -20,6 +22,7 @@ import dagger.hilt.android.AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val navViewModel: NavigationViewModel by viewModels()
 
+    @RequiresApi(Build.VERSION_CODES.O)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

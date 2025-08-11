@@ -35,7 +35,10 @@ interface ApiService {
     suspend fun getDevices(): Response<DevicesData>
 
     @PUT("v1/me/player/play")
-    suspend fun playOrResumeMusic(@Body request: PlayerRequestData): Response<EmptyResponse>
+    suspend fun playOrResumeMusic(
+        @Query("device_id") deviceId: String,
+        @Body request: PlayerRequestData
+    ): Response<EmptyResponse>
 
     @PUT("v1/me/player/pause")
     suspend fun pauseMusic(): Response<String?>

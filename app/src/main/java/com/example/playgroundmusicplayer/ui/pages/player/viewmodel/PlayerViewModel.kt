@@ -7,11 +7,13 @@ import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.playgroundmusicplayer.domain.entity.TracksRequest
 import com.example.playgroundmusicplayer.domain.entity.commonentity.Track
 import com.example.playgroundmusicplayer.domain.usecase.PauseMusicUseCase
 import com.example.playgroundmusicplayer.domain.usecase.PlayOrResumeMusicUseCase
 import com.example.playgroundmusicplayer.domain.utils.Resource
 import com.example.playgroundmusicplayer.service.PlaybackService
+import com.example.playgroundmusicplayer.utils.DEFAULT_STRING
 import com.example.playgroundmusicplayer.utils.PAUSE
 import com.example.playgroundmusicplayer.utils.PLAY
 import com.example.playgroundmusicplayer.utils.PLAYBACK_ACTION
@@ -54,12 +56,14 @@ class PlayerViewModel @Inject constructor(
         duration: Int,
         isPlayed: Boolean
     ) {
+        val request = TracksRequest(
+            uri = uri,
+            offset = offset ?: 1,
+            progress = progress?.toInt()?.secondToMillisecond() ?: 0,
+            deviceId = DEFAULT_STRING
+        )
         viewModelScope.launch {
-            playOrResumeMusicUseCase.invoke(
-                uri,
-                offset ?: 1,
-                progress?.toInt()?.secondToMillisecond() ?: 0
-            ).collect {
+            playOrResumeMusicUseCase.invoke(request).collect {
                 when (it) {
                     is Resource.Success -> {
                         _uiState.update { state -> state.copy(isPlay = isPlayed) }

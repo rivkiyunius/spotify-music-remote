@@ -23,6 +23,7 @@ googleFonts = "1.7.8"
 gson = "2.10.1"
 coil = "3.1.0"
 chucker = "4.1.0"
+serialization = "1.6.21"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -67,4 +68,5 @@ compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "
 ksp = { id = "com.google.devtools.ksp", version = "2.1.10-1.0.31" }
 dagger-hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 parcelable = { id = "kotlin-parcelize" }
+serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "serialization" }
 

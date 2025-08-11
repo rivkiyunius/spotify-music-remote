@@ -6,11 +6,13 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.playgroundmusicplayer.domain.entity.TracksRequest
 import com.example.playgroundmusicplayer.domain.entity.commonentity.Track
 import com.example.playgroundmusicplayer.domain.usecase.GetPlaylistUseCase
 import com.example.playgroundmusicplayer.domain.usecase.PlayOrResumeMusicUseCase
 import com.example.playgroundmusicplayer.domain.utils.Resource
 import com.example.playgroundmusicplayer.service.PlaybackService
+import com.example.playgroundmusicplayer.utils.DEFAULT_STRING
 import com.example.playgroundmusicplayer.utils.PLAY
 import com.example.playgroundmusicplayer.utils.PLAYBACK_ACTION
 import com.example.playgroundmusicplayer.utils.TRACK_INFO
@@ -59,14 +61,18 @@ class PlaylistViewModel @Inject constructor(
         context: Context,
         offset: Int? = 1,
         progress: Float? = 0f,
+        deviceId: String? = DEFAULT_STRING,
+        uri: String,
         track: Track
     ) {
+        val request = TracksRequest(
+            uri = uri,
+            offset = offset ?: 1,
+            progress = progress?.toInt()?.secondToMillisecond() ?: 0,
+            deviceId = deviceId ?: DEFAULT_STRING
+        )
         viewModelScope.launch {
-            playOrResumeMusicUseCase.invoke(
-                track.uri ?: "",
-                offset ?: 1,
-                progress?.toInt()?.secondToMillisecond() ?: 0
-            ).collect {
+            playOrResumeMusicUseCase.invoke(request).collect {
                 when (it) {
                     is Resource.Success -> {
                         Intent(context, PlaybackService::class.java).also { service ->

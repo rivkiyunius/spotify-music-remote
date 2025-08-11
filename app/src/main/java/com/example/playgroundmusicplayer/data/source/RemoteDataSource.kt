@@ -16,7 +16,7 @@ interface RemoteDataSource {
     suspend fun getUserTopArtist(): Flow<ApiResponse<UserTopArtistData?>>
     suspend fun getUserTopTracks(): Flow<ApiResponse<UserTopTracksData?>>
     suspend fun getDevices(): Flow<ApiResponse<DevicesData?>>
-    suspend fun playOrResumeMusic(playerRequest: PlayerRequestData): Flow<ApiResponse<EmptyResponse?>>
+    suspend fun playOrResumeMusic(deviceId: String, playerRequest: PlayerRequestData): Flow<ApiResponse<EmptyResponse?>>
     suspend fun pauseMusic(): Flow<ApiResponse<String?>>
     suspend fun getSearchPlaylists(querySearch: String): Flow<ApiResponse<SearchPlaylistData?>>
     suspend fun getPlaylist(playlistId: String): Flow<ApiResponse<PlaylistData?>>
