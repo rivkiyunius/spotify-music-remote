@@ -4,6 +4,7 @@ import android.app.Service
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import com.example.playgroundmusicplayer.domain.entity.commonentity.Track
 import com.example.playgroundmusicplayer.utils.*
 import com.example.playgroundmusicplayer.utils.millisecondsToSecond
@@ -43,6 +44,7 @@ class PlaybackService : Service() {
                 TRACK_INFO,
                 Track::class.java
             ) else intent?.getParcelableExtra(TRACK_INFO)
+        val isFromCurrentlyPlay = intent?.getBooleanExtra(FROM_API_CURRENTLY_PLAY, false) ?: false
         val durationMs = data?.durationMs?.millisecondsToSecond()?.toLong() ?: 0L
         val progressIntent = Intent()
         progressIntent.putExtra(TRACK_INFO, data)
@@ -53,7 +55,7 @@ class PlaybackService : Service() {
                 .collect {
                     if (it == durationMs) {
                         progressIntent.putExtra(FINISH_TRACK, true)
-                        job?.cancel()
+                        if (!isFromCurrentlyPlay) job?.cancel()
                     } else {
                         progressIntent.action = PLAYER_TICK
                         progressIntent.putExtra(PROGRESS_ELAPSED, it)

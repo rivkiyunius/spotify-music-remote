@@ -1,6 +1,8 @@
 package com.example.playgroundmusicplayer.domain.di
 
 import com.example.playgroundmusicplayer.domain.repository.Repository
+import com.example.playgroundmusicplayer.domain.usecase.GetCurrentlyPlayingUseCase
+import com.example.playgroundmusicplayer.domain.usecase.GetCurrentlyPlayingUseCaseImpl
 import com.example.playgroundmusicplayer.domain.usecase.GetDevicesUseCase
 import com.example.playgroundmusicplayer.domain.usecase.GetDevicesUseCaseImpl
 import com.example.playgroundmusicplayer.domain.usecase.GetPlaylistUseCase
@@ -68,4 +70,8 @@ class UseCaseModule {
     @Provides
     fun provideGetPlaylistUseCase(repository: Repository): GetPlaylistUseCase =
         GetPlaylistUseCaseImpl(repository)
+
+    @Provides
+    fun provideGetCurrentlyPlayingUseCase(repository: Repository): GetCurrentlyPlayingUseCase =
+        GetCurrentlyPlayingUseCaseImpl(repository)
 }

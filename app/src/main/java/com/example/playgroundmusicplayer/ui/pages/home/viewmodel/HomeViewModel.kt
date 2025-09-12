@@ -3,6 +3,7 @@ package com.example.playgroundmusicplayer.ui.pages.home.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.playgroundmusicplayer.domain.usecase.GetCurrentlyPlayingUseCase
 import com.example.playgroundmusicplayer.domain.usecase.GetDevicesUseCase
 import com.example.playgroundmusicplayer.domain.usecase.GetUserProfileUseCase
 import com.example.playgroundmusicplayer.domain.usecase.GetUserTopArtistUseCase
@@ -46,6 +47,10 @@ class HomeViewModel @Inject constructor(
                     is Resource.Error -> {
                         Log.d("TAG_ERROR", it.message.toString())
                     }
+
+                    is Resource.Empty -> {
+                        Log.d("TAG_EMPTY", "empty")
+                    }
                 }
             }
         }
@@ -64,6 +69,10 @@ class HomeViewModel @Inject constructor(
                     is Resource.Error -> {
                         Log.d("TAG_ERROR", it.message.toString())
                     }
+
+                    is Resource.Empty -> {
+                        Log.d("TAG_EMPTY", "empty")
+                    }
                 }
             }
         }
@@ -79,6 +88,10 @@ class HomeViewModel @Inject constructor(
 
                     is Resource.Error -> {
                         Log.d("TAG_ERROR", it.message.toString())
+                    }
+
+                    is Resource.Empty -> {
+                        Log.d("TAG_EMPTY", "empty")
                     }
                 }
             }
@@ -96,6 +109,10 @@ class HomeViewModel @Inject constructor(
 
                     is Resource.Error -> {
                         Log.d("TAG_ERROR", it.message.toString())
+                    }
+
+                    is Resource.Empty -> {
+                        Log.d("TAG_EMPTY", "empty")
                     }
                 }
             }

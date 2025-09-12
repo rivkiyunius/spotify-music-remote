@@ -79,6 +79,10 @@ class PlayerViewModel @Inject constructor(
                     is Resource.Error -> {
                         _uiState.update { state -> state.copy(isPlay = false) }
                     }
+
+                    is Resource.Empty -> {
+                        Log.d("TAG_EMPTY", "empty")
+                    }
                 }
             }
         }
@@ -100,6 +104,10 @@ class PlayerViewModel @Inject constructor(
 
                     is Resource.Error -> {
                         _uiState.update { state -> state.copy(isPlay = true) }
+                    }
+
+                    is Resource.Empty -> {
+                        Log.d("TAG_EMPTY", "empty")
                     }
                 }
             }

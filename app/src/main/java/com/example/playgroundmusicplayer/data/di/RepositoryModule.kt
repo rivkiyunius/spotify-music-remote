@@ -3,6 +3,7 @@ package com.example.playgroundmusicplayer.data.di
 import com.example.playgroundmusicplayer.data.RepositoryImpl
 import com.example.playgroundmusicplayer.data.mapper.DevicesMapper
 import com.example.playgroundmusicplayer.data.mapper.EmptyMapper
+import com.example.playgroundmusicplayer.data.mapper.PlaybackMapper
 import com.example.playgroundmusicplayer.data.mapper.PlayerRequestMapper
 import com.example.playgroundmusicplayer.data.mapper.SearchPlaylistMapper
 import com.example.playgroundmusicplayer.data.mapper.UserProfileLocalDataMapper
@@ -33,7 +34,8 @@ class RepositoryModule {
         emptyMapper: EmptyMapper,
         requestMapper: PlayerRequestMapper,
         searchPlaylistMapper: SearchPlaylistMapper,
-        playlistMapper: PlaylistMapper
+        playlistMapper: PlaylistMapper,
+        playbackMapper: PlaybackMapper
     ): Repository =
         RepositoryImpl(
             preferences,
@@ -45,6 +47,7 @@ class RepositoryModule {
             emptyMapper,
             requestMapper,
             searchPlaylistMapper,
-            playlistMapper
+            playlistMapper,
+            playbackMapper
         )
 }

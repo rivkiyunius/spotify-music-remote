@@ -6,6 +6,7 @@ import com.example.playgroundmusicplayer.data.source.network.ApiService
 import com.example.playgroundmusicplayer.data.source.request.PlayerRequestData
 import com.example.playgroundmusicplayer.data.source.response.DevicesData
 import com.example.playgroundmusicplayer.data.source.response.EmptyResponse
+import com.example.playgroundmusicplayer.data.source.response.PlaybackData
 import com.example.playgroundmusicplayer.data.source.response.SearchPlaylistData
 import com.example.playgroundmusicplayer.data.utils.getResponse
 import com.example.playgroundmusicplayer.data.source.response.UserProfileData
@@ -44,5 +45,8 @@ class RemoteDataSourceImpl @Inject constructor(
 
     override suspend fun getPlaylist(playlistId: String): Flow<ApiResponse<PlaylistData?>> =
         getResponse(dispatcher) { apiService.getPlaylist(playlistId) }
+
+    override suspend fun getCurrentlyPlaying(): Flow<ApiResponse<PlaybackData?>> =
+        getResponse(dispatcher) {apiService.getPlaybackState()}
 
 }

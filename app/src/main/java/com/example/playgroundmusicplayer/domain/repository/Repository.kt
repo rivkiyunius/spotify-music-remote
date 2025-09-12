@@ -2,6 +2,7 @@ package com.example.playgroundmusicplayer.domain.repository
 
 import com.example.playgroundmusicplayer.domain.entity.Devices
 import com.example.playgroundmusicplayer.domain.entity.EmptyEntity
+import com.example.playgroundmusicplayer.domain.entity.PlaybackEntity
 import com.example.playgroundmusicplayer.domain.entity.PlayerRequest
 import com.example.playgroundmusicplayer.domain.entity.SearchPlaylistEntity
 import com.example.playgroundmusicplayer.domain.entity.UserProfile
@@ -22,4 +23,5 @@ interface Repository {
     suspend fun pauseMusic(): Flow<Resource<String>>
     suspend fun getSearchPlaylists(querySearch: String): Flow<Resource<SearchPlaylistEntity>>
     suspend fun getPlaylist(playlistId: String): Flow<Resource<Playlist>>
+    suspend fun getCurrentlyPlaying(): Flow<Resource<PlaybackEntity>>
 }

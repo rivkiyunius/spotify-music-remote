@@ -4,6 +4,7 @@ import com.example.playgroundmusicplayer.data.source.network.ApiResponse
 import com.example.playgroundmusicplayer.data.source.request.PlayerRequestData
 import com.example.playgroundmusicplayer.data.source.response.DevicesData
 import com.example.playgroundmusicplayer.data.source.response.EmptyResponse
+import com.example.playgroundmusicplayer.data.source.response.PlaybackData
 import com.example.playgroundmusicplayer.data.source.response.SearchPlaylistData
 import com.example.playgroundmusicplayer.data.source.response.UserProfileData
 import com.example.playgroundmusicplayer.data.source.response.UserTopArtistData
@@ -20,4 +21,5 @@ interface RemoteDataSource {
     suspend fun pauseMusic(): Flow<ApiResponse<String?>>
     suspend fun getSearchPlaylists(querySearch: String): Flow<ApiResponse<SearchPlaylistData?>>
     suspend fun getPlaylist(playlistId: String): Flow<ApiResponse<PlaylistData?>>
+    suspend fun getCurrentlyPlaying(): Flow<ApiResponse<PlaybackData?>>
 }

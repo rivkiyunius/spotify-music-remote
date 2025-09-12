@@ -3,6 +3,7 @@ package com.example.playgroundmusicplayer.data
 import android.util.Log
 import com.example.playgroundmusicplayer.data.mapper.DevicesMapper
 import com.example.playgroundmusicplayer.data.mapper.EmptyMapper
+import com.example.playgroundmusicplayer.data.mapper.PlaybackMapper
 import com.example.playgroundmusicplayer.data.mapper.PlayerRequestMapper
 import com.example.playgroundmusicplayer.data.mapper.SearchPlaylistMapper
 import com.example.playgroundmusicplayer.data.mapper.UserProfileLocalDataMapper
@@ -15,6 +16,7 @@ import com.example.playgroundmusicplayer.data.source.preferences.PreferencesMana
 import com.example.playgroundmusicplayer.data.source.request.PlayerRequestData.Companion.removeUnusedRequest
 import com.example.playgroundmusicplayer.domain.entity.Devices
 import com.example.playgroundmusicplayer.domain.entity.EmptyEntity
+import com.example.playgroundmusicplayer.domain.entity.PlaybackEntity
 import com.example.playgroundmusicplayer.domain.entity.PlayerRequest
 import com.example.playgroundmusicplayer.domain.entity.SearchPlaylistEntity
 import com.example.playgroundmusicplayer.domain.entity.UserProfile
@@ -40,7 +42,8 @@ class RepositoryImpl @Inject constructor(
     private val emptyMapper: EmptyMapper,
     private val requestMapper: PlayerRequestMapper,
     private val searchPlaylistMapper: SearchPlaylistMapper,
-    private val playlistMapper: PlaylistMapper
+    private val playlistMapper: PlaylistMapper,
+    private val playbackMapper: PlaybackMapper
 ) : Repository {
 
     override fun saveToken(token: String) {
@@ -195,7 +198,6 @@ class RepositoryImpl @Inject constructor(
             when (val response = remoteDataSource.getPlaylist(playlistId).first()) {
                 is ApiResponse.Success -> {
                     val result = playlistMapper.mapToEntity(response.data)
-                    Log.d("TAG_PLAYLIST_IMAGE", result.toString())
                     emitAll(flowOf(Resource.Success(result)))
                 }
 
@@ -211,4 +213,27 @@ class RepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun getCurrentlyPlaying(): Flow<Resource<PlaybackEntity>> {
+        return flow {
+            when (val response = remoteDataSource.getCurrentlyPlaying().first()) {
+                is ApiResponse.Success -> {
+                    Log.d("TAG_CURRENTLY_SUCCESS", response.toString())
+                    if (response.data != null) {
+                        val result = response.data.let { playbackMapper.mapToEntity(it) }
+                        emitAll(flowOf(Resource.Success(result)))
+                    } else {
+                        emitAll(flowOf(Resource.Empty()))
+                    }
+                }
+
+                is ApiResponse.Error -> {
+                    emitAll(flowOf(Resource.Error()))
+                }
+
+                is ApiResponse.Empty -> {
+                    Log.d("TAG_EMPTY_RESPONSE", response.toString())
+                }
+            }
+        }
+    }
 }

@@ -42,6 +42,10 @@ class DevicesViewModel @Inject constructor(private val getDevicesUseCase: GetDev
                     is Resource.Error -> {
                         Log.e("Error load devices", it.message.toString())
                     }
+
+                    is Resource.Empty -> {
+                        Log.d("TAG_EMPTY", "empty")
+                    }
                 }
             }
         }

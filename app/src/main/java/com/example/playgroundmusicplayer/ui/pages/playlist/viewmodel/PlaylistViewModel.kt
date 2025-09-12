@@ -3,6 +3,7 @@ package com.example.playgroundmusicplayer.ui.pages.playlist.viewmodel
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -51,6 +52,10 @@ class PlaylistViewModel @Inject constructor(
                     is Resource.Error -> {
                         _uiState.update { state -> state.copy(isLoading = false) }
                     }
+
+                    is Resource.Empty -> {
+                        Log.d("TAG_EMPTY", "empty")
+                    }
                 }
             }
         }
@@ -85,6 +90,10 @@ class PlaylistViewModel @Inject constructor(
 
                     is Resource.Error -> {
 //                        _uiState.update { state -> state.copy(isPlay = false) }
+                    }
+
+                    is Resource.Empty -> {
+                        Log.d("TAG_EMPTY", "empty")
                     }
                 }
             }

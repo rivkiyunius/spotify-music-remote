@@ -10,17 +10,20 @@ import androidx.lifecycle.viewModelScope
 import com.example.playgroundmusicplayer.domain.entity.Devices
 import com.example.playgroundmusicplayer.domain.entity.TracksRequest
 import com.example.playgroundmusicplayer.domain.entity.commonentity.Track
+import com.example.playgroundmusicplayer.domain.usecase.GetCurrentlyPlayingUseCase
 import com.example.playgroundmusicplayer.domain.usecase.GetDevicesUseCase
 import com.example.playgroundmusicplayer.domain.usecase.PauseMusicUseCase
 import com.example.playgroundmusicplayer.domain.usecase.PlayOrResumeMusicUseCase
 import com.example.playgroundmusicplayer.domain.utils.Resource
 import com.example.playgroundmusicplayer.service.PlaybackService
 import com.example.playgroundmusicplayer.utils.DEFAULT_STRING
+import com.example.playgroundmusicplayer.utils.FROM_API_CURRENTLY_PLAY
 import com.example.playgroundmusicplayer.utils.PAUSE
 import com.example.playgroundmusicplayer.utils.PLAY
 import com.example.playgroundmusicplayer.utils.PLAYBACK_ACTION
 import com.example.playgroundmusicplayer.utils.PROGRESS_ELAPSED
 import com.example.playgroundmusicplayer.utils.TRACK_INFO
+import com.example.playgroundmusicplayer.utils.millisecondsToSecond
 import com.example.playgroundmusicplayer.utils.secondToMillisecond
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,7 +36,8 @@ import javax.inject.Inject
 class PlaybackViewModel @Inject constructor(
     private val playOrResumeMusicUseCase: PlayOrResumeMusicUseCase,
     private val pauseMusicUseCase: PauseMusicUseCase,
-    private val getDevicesUseCase: GetDevicesUseCase
+    private val getDevicesUseCase: GetDevicesUseCase,
+    private val getCurrentlyPlayingUseCase: GetCurrentlyPlayingUseCase
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(PlaybackUiState())
     val uiState: StateFlow<PlaybackUiState> = _uiState
@@ -49,6 +53,10 @@ class PlaybackViewModel @Inject constructor(
 
                     is Resource.Error -> {
                         Log.d("TAG_ERR_GET_DEVICE", it.message.toString())
+                    }
+
+                    is Resource.Empty -> {
+                        Log.d("TAG_EMPTY", "empty")
                     }
                 }
             }
@@ -99,6 +107,10 @@ class PlaybackViewModel @Inject constructor(
                     is Resource.Error -> {
                         _uiState.update { state -> state.copy(isPlay = false) }
                     }
+
+                    is Resource.Empty -> {
+                        Log.d("TAG_EMPTY", "empty")
+                    }
                 }
             }
         }
@@ -119,6 +131,40 @@ class PlaybackViewModel @Inject constructor(
 
                     is Resource.Error -> {
                         _uiState.update { state -> state.copy(isPlay = true) }
+                    }
+
+                    is Resource.Empty -> {
+                        Log.d("TAG_EMPTY", "empty")
+                    }
+                }
+            }
+        }
+    }
+
+    fun getCurrentlyPlaying(context: Context) {
+        viewModelScope.launch {
+            getCurrentlyPlayingUseCase.invoke().collect {
+                when (it) {
+                    is Resource.Success -> {
+                        val data = it.data
+                        val track = data?.item
+                        _uiState.update { state -> state.copy(isPlay = data?.isPlaying ?: false) }
+                        Intent(context, PlaybackService::class.java).also { service ->
+                            service.putExtra(PLAYBACK_ACTION, PLAY)
+                            service.putExtra(TRACK_INFO, track)
+                            service.putExtra(PROGRESS_ELAPSED, data?.progressMs?.millisecondsToSecond()?.toLong())
+                            service.putExtra(FROM_API_CURRENTLY_PLAY, true)
+                            context.stopService(service)
+                            context.startService(service)
+                        }
+                    }
+
+                    is Resource.Error -> {
+                        Log.d("TAG_ERROR", it.message.toString())
+                    }
+
+                    is Resource.Empty -> {
+                        Log.d("TAG_EMPTY", "empty")
                     }
                 }
             }

@@ -3,6 +3,7 @@ package com.example.playgroundmusicplayer.data.source.network
 import com.example.playgroundmusicplayer.data.source.request.PlayerRequestData
 import com.example.playgroundmusicplayer.data.source.response.DevicesData
 import com.example.playgroundmusicplayer.data.source.response.EmptyResponse
+import com.example.playgroundmusicplayer.data.source.response.PlaybackData
 import com.example.playgroundmusicplayer.data.source.response.SearchPlaylistData
 import com.example.playgroundmusicplayer.data.source.response.UserProfileData
 import com.example.playgroundmusicplayer.data.source.response.UserTopArtistData
@@ -50,7 +51,9 @@ interface ApiService {
         @Query("limit") limit: Int
     ): Response<SearchPlaylistData>
 
-    @GET("https://api.spotify.com/v1/playlists/{playlistId}")
+    @GET("v1/playlists/{playlistId}")
     suspend fun getPlaylist(@Path("playlistId") playlistId: String): Response<PlaylistData>
 
+    @GET("v1/me/player")
+    suspend fun getPlaybackState(): Response<PlaybackData>
 }

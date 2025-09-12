@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
+import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -53,6 +54,7 @@ import com.example.playgroundmusicplayer.ui.pages.player.PlayerBottomSheet
 import com.example.playgroundmusicplayer.ui.pages.player.viewmodel.PlayerViewModel
 import com.example.playgroundmusicplayer.ui.pages.playlist.PlaylistPage
 import com.example.playgroundmusicplayer.utils.DEFAULT_STRING
+import com.example.playgroundmusicplayer.utils.FINISH_TRACK
 import com.example.playgroundmusicplayer.utils.PLAY
 import com.example.playgroundmusicplayer.utils.PLAYBACK_ACTION
 import com.example.playgroundmusicplayer.utils.PLAYER_TICK
@@ -115,6 +117,7 @@ fun BaseNavigation(
 
     LaunchedEffect(key1 = navigationState.hasBeenLogin) {
         playbackVm.getDevice()
+        playbackVm.getCurrentlyPlaying(context)
     }
 
     DisposableEffect(context) {
@@ -126,10 +129,16 @@ fun BaseNavigation(
                 val progressElapsed = p1?.getLongExtra(PROGRESS_ELAPSED, 0L)
                 val trackInfo = p1?.getParcelableExtra(TRACK_INFO, Track::class.java)
                 val playbackAction = p1?.getStringExtra(PLAYBACK_ACTION)
+                val finishTrack = p1?.getBooleanExtra(FINISH_TRACK, false)
                 progressMusic = progressElapsed?.toFloat() ?: 0f
+                Log.d("TAG_FINISH_TRACK", "onReceive: $finishTrack")
+                if (finishTrack == true) {
+                    playbackVm.getCurrentlyPlaying(context)
+                } else {
+                    playbackVm.savePlayerInfo(trackInfo ?: Track())
+                    playbackVm.updatePlaybackAction(playbackAction == PLAY)
+                }
 
-                playbackVm.savePlayerInfo(trackInfo ?: Track())
-                playbackVm.updatePlaybackAction(playbackAction == PLAY)
             }
         }
 
@@ -203,10 +212,11 @@ fun BaseNavigation(
             }
             composable<Routes.Playlist> { backStackSentry ->
                 val playlistId = backStackSentry.toRoute<Routes.Playlist>().playlistId
-                PlaylistPage(playlistId = playlistId, playbackVm = playbackVm,
+                PlaylistPage(
+                    playlistId = playlistId, playbackVm = playbackVm,
                     openDevicesSheet = {
-                    isShowBottomSheetDevice = true
-                }) { route ->
+                        isShowBottomSheetDevice = true
+                    }) { route ->
                     navController.navigate(route)
 
                 }
