@@ -1,7 +1,7 @@
 package com.example.playgroundmusicplayer.ui.pages.home.viewmodel
 
 import com.example.playgroundmusicplayer.domain.entity.Devices
-import com.example.playgroundmusicplayer.domain.entity.SearchPlaylistEntity
+import com.example.playgroundmusicplayer.domain.entity.SearchPlaylistDTO
 import com.example.playgroundmusicplayer.domain.entity.UserProfile
 import com.example.playgroundmusicplayer.domain.entity.UserTopArtist
 import com.example.playgroundmusicplayer.domain.entity.UserTopTracks
@@ -12,7 +12,10 @@ data class HomeUiState(
     val audioType: AudioTypeEnum = AudioTypeEnum.All,
     val userTopArtist: List<UserTopArtist>? = listOf(),
     val userTopTracks: List<UserTopTracks>? = listOf(),
-    val biggestPlaylist: SearchPlaylistEntity? = SearchPlaylistEntity(),
+    val playlistSectionOne: SearchPlaylistDTO? = SearchPlaylistDTO(),
+    val playlistSectionTwo: SearchPlaylistDTO? = SearchPlaylistDTO(),
+    val playlistSectionThree: SearchPlaylistDTO? = SearchPlaylistDTO(),
     val devices: Devices? = Devices(),
-    val selectedDevice: Devices.Device? = Devices.Device()
+    val selectedDevice: Devices.Device? = Devices.Device(),
+    val isLoadingLastListen: Boolean = false
 )

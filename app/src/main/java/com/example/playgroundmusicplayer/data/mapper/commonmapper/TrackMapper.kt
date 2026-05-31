@@ -1,7 +1,7 @@
 package com.example.playgroundmusicplayer.data.mapper.commonmapper
 
 import com.example.playgroundmusicplayer.data.mapper.base.BaseDataMapper
-import com.example.playgroundmusicplayer.data.source.response.commonresponse.TrackData
+import com.example.playgroundmusicplayer.data.source.remote.network.response.commonresponse.TrackData
 import com.example.playgroundmusicplayer.domain.entity.commonentity.Track
 import com.example.playgroundmusicplayer.utils.DEFAULT_INT
 import javax.inject.Inject

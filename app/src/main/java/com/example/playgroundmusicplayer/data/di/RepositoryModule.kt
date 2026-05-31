@@ -9,9 +9,11 @@ import com.example.playgroundmusicplayer.data.mapper.SearchPlaylistMapper
 import com.example.playgroundmusicplayer.data.mapper.UserProfileLocalDataMapper
 import com.example.playgroundmusicplayer.data.mapper.UserTopArtistMapper
 import com.example.playgroundmusicplayer.data.mapper.UserTopTracksMapper
+import com.example.playgroundmusicplayer.data.mapper.commonmapper.PlaylistLocalDataMapper
 import com.example.playgroundmusicplayer.data.mapper.commonmapper.PlaylistMapper
-import com.example.playgroundmusicplayer.data.source.RemoteDataSource
-import com.example.playgroundmusicplayer.data.source.preferences.PreferencesManager
+import com.example.playgroundmusicplayer.data.source.local.LocalDataSource
+import com.example.playgroundmusicplayer.data.source.remote.RemoteDataSource
+import com.example.playgroundmusicplayer.data.source.remote.preferences.PreferencesManager
 import com.example.playgroundmusicplayer.domain.repository.Repository
 import dagger.Module
 import dagger.Provides
@@ -27,6 +29,7 @@ class RepositoryModule {
     fun providesRepository(
         preferences: PreferencesManager,
         remoteDataSource: RemoteDataSource,
+        localDataSource: LocalDataSource,
         userProfileMapper: UserProfileLocalDataMapper,
         userTopArtistMapper: UserTopArtistMapper,
         userTopTracksMapper: UserTopTracksMapper,
@@ -35,11 +38,13 @@ class RepositoryModule {
         requestMapper: PlayerRequestMapper,
         searchPlaylistMapper: SearchPlaylistMapper,
         playlistMapper: PlaylistMapper,
-        playbackMapper: PlaybackMapper
+        playbackMapper: PlaybackMapper,
+        playlistLocalMapper: PlaylistLocalDataMapper
     ): Repository =
         RepositoryImpl(
             preferences,
             remoteDataSource,
+            localDataSource,
             userProfileMapper,
             userTopArtistMapper,
             userTopTracksMapper,
@@ -48,6 +53,7 @@ class RepositoryModule {
             requestMapper,
             searchPlaylistMapper,
             playlistMapper,
+            playlistLocalMapper,
             playbackMapper
         )
 }

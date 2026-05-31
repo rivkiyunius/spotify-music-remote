@@ -1,5 +1,6 @@
 package com.example.playgroundmusicplayer.ui.pages.home.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -8,9 +9,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MediumTopAppBar
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,12 +30,16 @@ fun HeadersProfile(
     imageUrl: String,
     onChangeType: (AudioTypeEnum) -> Unit,
 ) {
-    MediumTopAppBar(title = {
+    TopAppBar(
+        modifier = modifier
+            .background(MaterialTheme.colorScheme.background)
+            .padding(top = 0.dp),
+        title = {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AsyncImage(
                 model = imageUrl,
                 modifier = Modifier
-                    .size(32.dp)
+                    .size(24.dp)
                     .clip(CircleShape),
                 contentScale = ContentScale.Crop,
                 contentDescription = "Profile Photo"
@@ -77,14 +82,14 @@ fun <T> CustomChip(
 ) {
     Surface(
         modifier = Modifier
-            .padding(start = 16.dp)
+            .padding(start = 8.dp)
             .clickable { onClick(type) },
         shape = RoundedCornerShape(24.dp),
         color = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSecondary
     ) {
         Text(
             text,
-            modifier = Modifier.padding(vertical = 4.dp, horizontal = 24.dp),
+            modifier = Modifier.padding(vertical = 4.dp, horizontal = 14.dp),
             fontSize = 14.sp
         )
     }

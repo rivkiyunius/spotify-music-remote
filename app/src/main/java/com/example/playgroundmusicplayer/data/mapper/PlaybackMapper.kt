@@ -3,8 +3,8 @@ package com.example.playgroundmusicplayer.data.mapper
 import com.example.playgroundmusicplayer.data.mapper.base.BaseDataMapper
 import com.example.playgroundmusicplayer.data.mapper.commonmapper.ExternalUrlsLocalDataMapper
 import com.example.playgroundmusicplayer.data.mapper.commonmapper.TrackMapper
-import com.example.playgroundmusicplayer.data.source.response.PlaybackData
-import com.example.playgroundmusicplayer.domain.entity.PlaybackEntity
+import com.example.playgroundmusicplayer.data.source.remote.network.response.PlaybackData
+import com.example.playgroundmusicplayer.domain.entity.PlaybackDTO
 import javax.inject.Inject
 
 class PlaybackMapper @Inject constructor(
@@ -12,9 +12,9 @@ class PlaybackMapper @Inject constructor(
     private val trackMapper: TrackMapper,
     private val actionsMapper: ActionsMapper,
     private val contextMapper: ContextMapper
-) : BaseDataMapper<PlaybackEntity, PlaybackData>() {
-    override fun mapToEntity(model: PlaybackData?): PlaybackEntity {
-        return PlaybackEntity(
+) : BaseDataMapper<PlaybackDTO, PlaybackData>() {
+    override fun mapToEntity(model: PlaybackData?): PlaybackDTO {
+        return PlaybackDTO(
             device = deviceMapper.mapToEntity(model?.device),
             repeatState = model?.repeatState ?: "",
             shuffleState = model?.shuffleState ?: false,
@@ -31,18 +31,18 @@ class PlaybackMapper @Inject constructor(
 }
 
 class ActionsMapper @Inject constructor(private val disallowsMapper: DisallowsMapper) :
-    BaseDataMapper<PlaybackEntity.Actions, PlaybackData.Actions>() {
-    override fun mapToEntity(model: PlaybackData.Actions?): PlaybackEntity.Actions {
-        return PlaybackEntity.Actions(
+    BaseDataMapper<PlaybackDTO.Actions, PlaybackData.Actions>() {
+    override fun mapToEntity(model: PlaybackData.Actions?): PlaybackDTO.Actions {
+        return PlaybackDTO.Actions(
             disallows = disallowsMapper.mapToEntity(model?.disallows)
         )
     }
 }
 
 class DisallowsMapper @Inject constructor() :
-    BaseDataMapper<PlaybackEntity.Actions.Disallows, PlaybackData.Actions.Disallows>() {
-    override fun mapToEntity(model: PlaybackData.Actions.Disallows?): PlaybackEntity.Actions.Disallows {
-        return PlaybackEntity.Actions.Disallows(
+    BaseDataMapper<PlaybackDTO.Actions.Disallows, PlaybackData.Actions.Disallows>() {
+    override fun mapToEntity(model: PlaybackData.Actions.Disallows?): PlaybackDTO.Actions.Disallows {
+        return PlaybackDTO.Actions.Disallows(
             resuming = model?.resuming ?: false,
         )
     }
@@ -50,9 +50,9 @@ class DisallowsMapper @Inject constructor() :
 }
 
 class ContextMapper @Inject constructor(private val externalUrlsLocalDataMapper: ExternalUrlsLocalDataMapper) :
-    BaseDataMapper<PlaybackEntity.Context, PlaybackData.Context>() {
-    override fun mapToEntity(model: PlaybackData.Context?): PlaybackEntity.Context {
-        return PlaybackEntity.Context(
+    BaseDataMapper<PlaybackDTO.Context, PlaybackData.Context>() {
+    override fun mapToEntity(model: PlaybackData.Context?): PlaybackDTO.Context {
+        return PlaybackDTO.Context(
             externalUrlsLocalDataMapper.mapToEntity(model?.externalUrls),
             model?.href ?: "",
             model?.type ?: "",

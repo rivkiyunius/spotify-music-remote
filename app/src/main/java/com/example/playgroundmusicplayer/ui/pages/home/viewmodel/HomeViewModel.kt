@@ -3,7 +3,6 @@ package com.example.playgroundmusicplayer.ui.pages.home.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.playgroundmusicplayer.domain.usecase.GetCurrentlyPlayingUseCase
 import com.example.playgroundmusicplayer.domain.usecase.GetDevicesUseCase
 import com.example.playgroundmusicplayer.domain.usecase.GetUserProfileUseCase
 import com.example.playgroundmusicplayer.domain.usecase.GetUserTopArtistUseCase
@@ -33,7 +32,9 @@ class HomeViewModel @Inject constructor(
     init {
         getUserProfile()
         getUserTopArtist()
-        getSearchPlaylist("Today's biggest playlist")
+        getPlaylistSectionOne("Today's biggest playlist")
+        getPlaylistSectionTwo("throwback")
+        getPlaylistSectionThree("chill")
     }
 
     private fun getUserProfile() {
@@ -57,20 +58,23 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun getUserTopArtist() {
+        _uiState.update { state -> state.copy(isLoadingLastListen = true) }
         viewModelScope.launch {
             getUserTopArtistUseCase.invoke().collect {
                 when (it) {
                     is Resource.Success -> {
-                        _uiState.update { state -> state.copy(userTopArtist = it.data) }
+                        _uiState.update { state -> state.copy(userTopArtist = it.data, isLoadingLastListen = false) }
                         it.data?.joinToString(separator = ",")
                             ?.let { it1 -> Log.d("TAG_SUCCESS", it1) }
                     }
 
                     is Resource.Error -> {
+                        _uiState.update { state -> state.copy(isLoadingLastListen = false) }
                         Log.d("TAG_ERROR", it.message.toString())
                     }
 
                     is Resource.Empty -> {
+                        _uiState.update { state -> state.copy(isLoadingLastListen = false) }
                         Log.d("TAG_EMPTY", "empty")
                     }
                 }
@@ -98,13 +102,55 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private fun getSearchPlaylist(querySearch: String) {
+    private fun getPlaylistSectionOne(query: String) {
         viewModelScope.launch {
-            getSearchPlaylistUseCase.invoke(querySearch).collect {
+            getSearchPlaylistUseCase.invoke(query).collect {
                 when (it) {
                     is Resource.Success -> {
                         Log.d("TAG_PLAYLIST", "playlist: ${it.data?.playlists?.items?.size}")
-                        _uiState.update { state -> state.copy(biggestPlaylist = it.data) }
+                        _uiState.update { state -> state.copy(playlistSectionOne = it.data) }
+                    }
+
+                    is Resource.Error -> {
+                        Log.d("TAG_ERROR", it.message.toString())
+                    }
+
+                    is Resource.Empty -> {
+                        Log.d("TAG_EMPTY", "empty")
+                    }
+                }
+            }
+        }
+    }
+
+    private fun getPlaylistSectionTwo(query: String) {
+        viewModelScope.launch {
+            getSearchPlaylistUseCase.invoke(query).collect {
+                when (it) {
+                    is Resource.Success -> {
+                        Log.d("TAG_PLAYLIST", "playlist: ${it.data?.playlists?.items?.size}")
+                        _uiState.update { state -> state.copy(playlistSectionTwo = it.data) }
+                    }
+
+                    is Resource.Error -> {
+                        Log.d("TAG_ERROR", it.message.toString())
+                    }
+
+                    is Resource.Empty -> {
+                        Log.d("TAG_EMPTY", "empty")
+                    }
+                }
+            }
+        }
+    }
+
+    private fun getPlaylistSectionThree(query: String) {
+        viewModelScope.launch {
+            getSearchPlaylistUseCase.invoke(query).collect {
+                when (it) {
+                    is Resource.Success -> {
+                        Log.d("TAG_PLAYLIST", "playlist: ${it.data?.playlists?.items?.size}")
+                        _uiState.update { state -> state.copy(playlistSectionThree = it.data) }
                     }
 
                     is Resource.Error -> {

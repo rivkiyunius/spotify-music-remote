@@ -1,10 +1,10 @@
 package com.example.playgroundmusicplayer.domain.repository
 
 import com.example.playgroundmusicplayer.domain.entity.Devices
-import com.example.playgroundmusicplayer.domain.entity.EmptyEntity
-import com.example.playgroundmusicplayer.domain.entity.PlaybackEntity
+import com.example.playgroundmusicplayer.domain.entity.EmptyDTO
+import com.example.playgroundmusicplayer.domain.entity.PlaybackDTO
 import com.example.playgroundmusicplayer.domain.entity.PlayerRequest
-import com.example.playgroundmusicplayer.domain.entity.SearchPlaylistEntity
+import com.example.playgroundmusicplayer.domain.entity.SearchPlaylistDTO
 import com.example.playgroundmusicplayer.domain.entity.UserProfile
 import com.example.playgroundmusicplayer.domain.entity.UserTopArtist
 import com.example.playgroundmusicplayer.domain.entity.UserTopTracks
@@ -19,9 +19,11 @@ interface Repository {
     suspend fun getUserTopArtist(): Flow<Resource<List<UserTopArtist>>>
     suspend fun getUserTopTracks(): Flow<Resource<List<UserTopTracks>>>
     suspend fun getDevices(): Flow<Resource<Devices>>
-    suspend fun playOrResumeMusic(deviceId: String, request: PlayerRequest): Flow<Resource<EmptyEntity>>
+    suspend fun playOrResumeMusic(deviceId: String, request: PlayerRequest): Flow<Resource<EmptyDTO>>
     suspend fun pauseMusic(): Flow<Resource<String>>
-    suspend fun getSearchPlaylists(querySearch: String): Flow<Resource<SearchPlaylistEntity>>
+    suspend fun getSearchPlaylists(querySearch: String): Flow<Resource<SearchPlaylistDTO>>
     suspend fun getPlaylist(playlistId: String): Flow<Resource<Playlist>>
-    suspend fun getCurrentlyPlaying(): Flow<Resource<PlaybackEntity>>
+    suspend fun getPlaybackState(): Flow<Resource<PlaybackDTO>>
+    suspend fun skipToNextSong(deviceId: String): Flow<Resource<PlaybackDTO>>
+    suspend fun getCurrentlyPlay(): Flow<Resource<PlaybackDTO>>
 }

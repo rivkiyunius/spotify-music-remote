@@ -5,11 +5,17 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
-import android.util.Log
 import androidx.annotation.RequiresApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Home
@@ -23,17 +29,22 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -60,7 +71,6 @@ import com.example.playgroundmusicplayer.utils.PLAYBACK_ACTION
 import com.example.playgroundmusicplayer.utils.PLAYER_TICK
 import com.example.playgroundmusicplayer.utils.PROGRESS_ELAPSED
 import com.example.playgroundmusicplayer.utils.TRACK_INFO
-import com.example.playgroundmusicplayer.utils.millisecondsToSecond
 
 @OptIn(ExperimentalMaterial3Api::class)
 @RequiresApi(Build.VERSION_CODES.O)
@@ -74,17 +84,10 @@ fun BaseNavigation(
     val context = LocalContext.current
     val navigationState = navigatorVM.uiState.collectAsState().value
     val playbackState = playbackVm.uiState.collectAsState().value
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val lifecycleState by lifecycleOwner.lifecycle.currentStateFlow.collectAsState()
 
-    var selectedIndex by remember { mutableIntStateOf(0) }
-    var isShowBottomNav by remember { mutableStateOf(false) }
-    var progressMusic by remember { mutableFloatStateOf(0f) }
-    val navBackSentry by navController.currentBackStackEntryAsState()
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val sheetStateDevice = rememberModalBottomSheetState(skipPartiallyExpanded = false)
-    var isShowBottomSheet by remember { mutableStateOf(false) }
-    var isShowBottomSheetDevice by remember { mutableStateOf(false) }
-
-
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
     val listBottomNavigation = listOf(
         BottomNavigationItem(
             title = stringResource(MusicScreen.Home.title),
@@ -98,10 +101,35 @@ fun BaseNavigation(
         )
     )
 
+    val isShowBottomNav = remember(navBackStackEntry) {
+        navBackStackEntry?.destination?.hasRoute<Routes.Login>() == false
+    }
+
+    val selectedIndex = remember(navBackStackEntry) {
+        listBottomNavigation.indexOfFirst { item ->
+            navBackStackEntry?.destination?.hasRoute(item.routes::class) == true
+        }.coerceAtLeast(0)
+    }
+
+    var progressMusic by remember { mutableFloatStateOf(0f) }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetStateDevice = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+    var isShowBottomSheet by remember { mutableStateOf(false) }
+    var isShowBottomSheetDevice by remember { mutableStateOf(false) }
+
     LaunchedEffect(key1 = Unit) {
         navigatorVM.getToken()
-        navBackSentry?.destination?.let {
-            isShowBottomNav = it.route != Routes.Login.toString()
+    }
+
+    LaunchedEffect(lifecycleState) {
+        when(lifecycleState) {
+            Lifecycle.State.DESTROYED -> {}
+            Lifecycle.State.INITIALIZED -> {}
+            Lifecycle.State.CREATED -> {}
+            Lifecycle.State.STARTED -> {}
+            Lifecycle.State.RESUMED -> {
+                playbackVm.getCurrentlyPlaying(context)
+            }
         }
     }
 
@@ -113,9 +141,6 @@ fun BaseNavigation(
                 }
             }
         }
-    }
-
-    LaunchedEffect(key1 = navigationState.hasBeenLogin) {
         playbackVm.getDevice()
         playbackVm.getCurrentlyPlaying(context)
     }
@@ -131,7 +156,6 @@ fun BaseNavigation(
                 val playbackAction = p1?.getStringExtra(PLAYBACK_ACTION)
                 val finishTrack = p1?.getBooleanExtra(FINISH_TRACK, false)
                 progressMusic = progressElapsed?.toFloat() ?: 0f
-                Log.d("TAG_FINISH_TRACK", "onReceive: $finishTrack")
                 if (finishTrack == true) {
                     playbackVm.getCurrentlyPlaying(context)
                 } else {
@@ -155,9 +179,11 @@ fun BaseNavigation(
     }
 
     Scaffold(
-        containerColor = Color.Transparent,
         bottomBar = {
-            Column {
+            Column(
+                modifier = Modifier
+                    .background(Color.Transparent)
+            ) {
                 if (isShowBottomNav) {
                     if (progressMusic > 0f) {
                         MiniPlayer(
@@ -184,24 +210,35 @@ fun BaseNavigation(
                         )
                     }
                     CustomBottomNavigation(
+                        modifier = Modifier.padding(WindowInsets.navigationBars.asPaddingValues()),
                         navigationItems = listBottomNavigation,
                         selectedIndex = selectedIndex
-                    ) { index, route ->
-                        selectedIndex = index
-                        navController.navigate(route)
+                    ) { _, route ->
+                        navController.navigate(route) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
                     }
                 }
             }
         }
     ) { innerPadding ->
+        val paddingValues = PaddingValues(
+            start = innerPadding.calculateStartPadding(LocalLayoutDirection.current),
+            top = innerPadding.calculateTopPadding(),
+            end = innerPadding.calculateEndPadding(LocalLayoutDirection.current),
+            bottom = 0.dp
+        )
         NavHost(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(paddingValues),
             navController = navController,
             startDestination = navigationState.initialNavigation,
         ) {
-
             composable<Routes.Login> {
                 LoginPage()
             }
@@ -213,13 +250,15 @@ fun BaseNavigation(
             composable<Routes.Playlist> { backStackSentry ->
                 val playlistId = backStackSentry.toRoute<Routes.Playlist>().playlistId
                 PlaylistPage(
-                    playlistId = playlistId, playbackVm = playbackVm,
+                    playlistId = playlistId,
+                    playbackVm = playbackVm,
                     openDevicesSheet = {
                         isShowBottomSheetDevice = true
-                    }) { route ->
-                    navController.navigate(route)
-
-                }
+                    },
+                    onBackClick = {
+                        navController.popBackStack()
+                    }
+                )
             }
         }
         if (isShowBottomSheet) {

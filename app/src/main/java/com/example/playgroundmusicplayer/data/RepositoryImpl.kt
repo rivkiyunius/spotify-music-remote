@@ -9,32 +9,39 @@ import com.example.playgroundmusicplayer.data.mapper.SearchPlaylistMapper
 import com.example.playgroundmusicplayer.data.mapper.UserProfileLocalDataMapper
 import com.example.playgroundmusicplayer.data.mapper.UserTopArtistMapper
 import com.example.playgroundmusicplayer.data.mapper.UserTopTracksMapper
+import com.example.playgroundmusicplayer.data.mapper.commonmapper.PlaylistLocalDataMapper
 import com.example.playgroundmusicplayer.data.mapper.commonmapper.PlaylistMapper
-import com.example.playgroundmusicplayer.data.source.RemoteDataSource
-import com.example.playgroundmusicplayer.data.source.network.ApiResponse
-import com.example.playgroundmusicplayer.data.source.preferences.PreferencesManager
-import com.example.playgroundmusicplayer.data.source.request.PlayerRequestData.Companion.removeUnusedRequest
+import com.example.playgroundmusicplayer.data.source.local.LocalDataSource
+import com.example.playgroundmusicplayer.data.source.remote.RemoteDataSource
+import com.example.playgroundmusicplayer.data.source.remote.network.ApiResponse
+import com.example.playgroundmusicplayer.data.source.remote.network.request.PlayerRequestData.Companion.removeUnusedRequest
+import com.example.playgroundmusicplayer.data.source.remote.preferences.PreferencesManager
 import com.example.playgroundmusicplayer.domain.entity.Devices
-import com.example.playgroundmusicplayer.domain.entity.EmptyEntity
-import com.example.playgroundmusicplayer.domain.entity.PlaybackEntity
+import com.example.playgroundmusicplayer.domain.entity.EmptyDTO
+import com.example.playgroundmusicplayer.domain.entity.PlaybackDTO
 import com.example.playgroundmusicplayer.domain.entity.PlayerRequest
-import com.example.playgroundmusicplayer.domain.entity.SearchPlaylistEntity
+import com.example.playgroundmusicplayer.domain.entity.SearchPlaylistDTO
 import com.example.playgroundmusicplayer.domain.entity.UserProfile
 import com.example.playgroundmusicplayer.domain.entity.UserTopArtist
 import com.example.playgroundmusicplayer.domain.entity.UserTopTracks
 import com.example.playgroundmusicplayer.domain.entity.commonentity.Playlist
 import com.example.playgroundmusicplayer.domain.repository.Repository
 import com.example.playgroundmusicplayer.domain.utils.Resource
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.zip
 import javax.inject.Inject
 
 class RepositoryImpl @Inject constructor(
     private val preferences: PreferencesManager,
     private val remoteDataSource: RemoteDataSource,
+    private val localDataSource: LocalDataSource,
     private val userProfileMapper: UserProfileLocalDataMapper,
     private val userTopArtistMapper: UserTopArtistMapper,
     private val userTopTracksMapper: UserTopTracksMapper,
@@ -43,6 +50,7 @@ class RepositoryImpl @Inject constructor(
     private val requestMapper: PlayerRequestMapper,
     private val searchPlaylistMapper: SearchPlaylistMapper,
     private val playlistMapper: PlaylistMapper,
+    private val playlistLocalMapper: PlaylistLocalDataMapper,
     private val playbackMapper: PlaybackMapper
 ) : Repository {
 
@@ -114,6 +122,8 @@ class RepositoryImpl @Inject constructor(
             when (val response = remoteDataSource.getDevices().first()) {
                 is ApiResponse.Success -> {
                     val resultMap = response.data?.let { devicesMapper.mapToEntity(it) }
+                    val activeDevice = resultMap?.devices?.find { it.isActive == true }
+                    preferences.setDeviceID(activeDevice?.id.toString())
                     emitAll(flowOf(Resource.Success(resultMap ?: Devices())))
                 }
 
@@ -131,15 +141,21 @@ class RepositoryImpl @Inject constructor(
     override suspend fun playOrResumeMusic(
         deviceId: String,
         request: PlayerRequest
-    ): Flow<Resource<EmptyEntity>> {
+    ): Flow<Resource<EmptyDTO>> {
         val requestData = requestMapper.mapEntityToData(request)
+        val id = if (deviceId == "") {
+            preferences.getDeviceID().toString()
+        } else {
+            preferences.setDeviceID(deviceId)
+            deviceId
+        }
         return flow {
             when (val response =
-                remoteDataSource.playOrResumeMusic(deviceId, requestData.removeUnusedRequest())
+                remoteDataSource.playOrResumeMusic(id, requestData.removeUnusedRequest())
                     .first()) {
                 is ApiResponse.Success -> {
                     val result = response.data?.let { emptyMapper.mapToEntity(it) }
-                    emitAll(flowOf(Resource.Success(result ?: EmptyEntity())))
+                    emitAll(flowOf(Resource.Success(result ?: EmptyDTO())))
                 }
 
                 is ApiResponse.Error -> {
@@ -174,12 +190,12 @@ class RepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getSearchPlaylists(querySearch: String): Flow<Resource<SearchPlaylistEntity>> {
+    override suspend fun getSearchPlaylists(querySearch: String): Flow<Resource<SearchPlaylistDTO>> {
         return flow {
             when (val response = remoteDataSource.getSearchPlaylists(querySearch).first()) {
                 is ApiResponse.Success -> {
                     val result = response.data?.let { searchPlaylistMapper.mapToEntity(it) }
-                    emitAll(flowOf(Resource.Success(result ?: SearchPlaylistEntity())))
+                    emitAll(flowOf(Resource.Success(result ?: SearchPlaylistDTO())))
                 }
 
                 is ApiResponse.Error -> {
@@ -195,14 +211,31 @@ class RepositoryImpl @Inject constructor(
 
     override suspend fun getPlaylist(playlistId: String): Flow<Resource<Playlist>> {
         return flow {
+            // First emit local data if exists
+            val localData = localDataSource.getPlaylist(playlistId).first()
+            Log.d("REPO_LOCAL", "Local data for $playlistId: ${localData?.name} (snapshot: ${localData?.snapshotId})")
+            if (localData != null) {
+                emit(Resource.Success(playlistLocalMapper.mapToDomain(localData)))
+            }
+
             when (val response = remoteDataSource.getPlaylist(playlistId).first()) {
                 is ApiResponse.Success -> {
                     val result = playlistMapper.mapToEntity(response.data)
-                    emitAll(flowOf(Resource.Success(result)))
+                    Log.d("REPO_REMOTE", "Remote data for $playlistId: ${result.name} (snapshot: ${result.snapshotId})")
+
+                    // If local data is different or null, update local
+                    if (localData == null || localData.snapshotId != result.snapshotId) {
+                        Log.d("REPO_SAVE", "Saving/Updating local data for $playlistId")
+                        localDataSource.savePlaylist(playlistLocalMapper.mapToEntity(result))
+                    }
+
+                    emit(Resource.Success(result))
                 }
 
                 is ApiResponse.Error -> {
-                    emitAll(flowOf(Resource.Error()))
+                    if (localData == null) {
+                        emit(Resource.Error())
+                    }
                     Log.d("TAG_PLAYLIST_ERRORR", response.errorMessage)
                 }
 
@@ -213,11 +246,10 @@ class RepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getCurrentlyPlaying(): Flow<Resource<PlaybackEntity>> {
+    override suspend fun getPlaybackState(): Flow<Resource<PlaybackDTO>> {
         return flow {
-            when (val response = remoteDataSource.getCurrentlyPlaying().first()) {
+            when (val response = remoteDataSource.getPlaybackState().first()) {
                 is ApiResponse.Success -> {
-                    Log.d("TAG_CURRENTLY_SUCCESS", response.toString())
                     if (response.data != null) {
                         val result = response.data.let { playbackMapper.mapToEntity(it) }
                         emitAll(flowOf(Resource.Success(result)))
@@ -232,6 +264,56 @@ class RepositoryImpl @Inject constructor(
 
                 is ApiResponse.Empty -> {
                     Log.d("TAG_EMPTY_RESPONSE", response.toString())
+                }
+            }
+        }
+    }
+
+    @OptIn(FlowPreview::class)
+    override suspend fun skipToNextSong(deviceId: String): Flow<Resource<PlaybackDTO>> {
+        return flow {
+            val devId = if (deviceId == "") {
+                preferences.getDeviceID().toString()
+            } else {
+                preferences.setDeviceID(deviceId)
+                deviceId
+            }
+            val skipSong = remoteDataSource.skipToNextSong(devId).onEach { delay(3000) }
+            val currentPlay = remoteDataSource.getCurrentlyPlay()
+            val response = skipSong.zip(currentPlay) { _, currentPlay -> currentPlay }.first()
+            when (response) {
+                is ApiResponse.Success -> {
+                    if (response.data != null) {
+                        val result = response.data.let { playbackMapper.mapToEntity(it) }
+                        emitAll(flowOf(Resource.Success(result)))
+                    } else {
+                        emitAll(flowOf(Resource.Empty()))
+                    }
+                }
+
+                is ApiResponse.Error -> {
+                    emitAll(flowOf(Resource.Error()))
+                }
+
+                is ApiResponse.Empty -> {
+                    Log.d("TAG_EMPTY", response.toString())
+                }
+            }
+        }
+    }
+
+    override suspend fun getCurrentlyPlay(): Flow<Resource<PlaybackDTO>> {
+        return flow {
+            when(val data = remoteDataSource.getCurrentlyPlay().first()) {
+                is ApiResponse.Success -> {
+                    val result = data.data.let { playbackMapper.mapToEntity(it) }
+                    emitAll(flowOf(Resource.Success(result)))
+                }
+                is ApiResponse.Error -> {
+                    emitAll(flowOf(Resource.Error()))
+                }
+                is ApiResponse.Empty -> {
+                    emitAll(flowOf(Resource.Empty()))
                 }
             }
         }

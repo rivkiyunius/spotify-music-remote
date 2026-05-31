@@ -10,6 +10,7 @@ const val DEFAULT_INT = 0
 // PLAYER SERVICE
 
 const val CHANNEL_ID = "Music_Player"
+const val DEVICE_ID = "DEVICE_ID"
 
 
 // PLAYBACK ACTION

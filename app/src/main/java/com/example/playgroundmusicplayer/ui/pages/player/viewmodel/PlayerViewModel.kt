@@ -11,9 +11,11 @@ import com.example.playgroundmusicplayer.domain.entity.TracksRequest
 import com.example.playgroundmusicplayer.domain.entity.commonentity.Track
 import com.example.playgroundmusicplayer.domain.usecase.PauseMusicUseCase
 import com.example.playgroundmusicplayer.domain.usecase.PlayOrResumeMusicUseCase
+import com.example.playgroundmusicplayer.domain.usecase.SkipToNextSongUseCase
 import com.example.playgroundmusicplayer.domain.utils.Resource
 import com.example.playgroundmusicplayer.service.PlaybackService
 import com.example.playgroundmusicplayer.utils.DEFAULT_STRING
+import com.example.playgroundmusicplayer.utils.NEXT
 import com.example.playgroundmusicplayer.utils.PAUSE
 import com.example.playgroundmusicplayer.utils.PLAY
 import com.example.playgroundmusicplayer.utils.PLAYBACK_ACTION
@@ -31,7 +33,8 @@ import javax.inject.Inject
 @HiltViewModel
 class PlayerViewModel @Inject constructor(
     private val playOrResumeMusicUseCase: PlayOrResumeMusicUseCase,
-    private val pauseMusicUseCase: PauseMusicUseCase
+    private val pauseMusicUseCase: PauseMusicUseCase,
+    private val skipToNextSongUseCase: SkipToNextSongUseCase
 ) :
     ViewModel() {
     private val _uiState = MutableStateFlow(PlayerUiState())
@@ -45,6 +48,10 @@ class PlayerViewModel @Inject constructor(
                 durationTrack = track.durationMs.millisecondsToSecond().toFloat()
             )
         }
+    }
+
+    fun updateTrackInfo(track: Track) {
+        _uiState.update { state -> state.copy(track = track) }
     }
 
     @RequiresApi(Build.VERSION_CODES.O)
@@ -95,7 +102,6 @@ class PlayerViewModel @Inject constructor(
                     is Resource.Success -> {
                         _uiState.update { state -> state.copy(isPlay = false) }
                         Intent(context, PlaybackService::class.java).also { service ->
-                            Log.d("TAG_STOP_PROGRESS", progress.toString())
                             service.putExtra(PLAYBACK_ACTION, PAUSE)
                             service.putExtra(PROGRESS_ELAPSED, progress)
                             context.startService(service)
@@ -104,6 +110,31 @@ class PlayerViewModel @Inject constructor(
 
                     is Resource.Error -> {
                         _uiState.update { state -> state.copy(isPlay = true) }
+                    }
+
+                    is Resource.Empty -> {
+                        Log.d("TAG_EMPTY", "empty")
+                    }
+                }
+            }
+        }
+    }
+
+    fun nextTrack(context: Context) {
+        viewModelScope.launch {
+            skipToNextSongUseCase.invoke(DEFAULT_STRING).collect {
+                when (it) {
+                    is Resource.Success -> {
+                        _uiState.update { state -> state.copy(track = it.data?.item) }
+                        Intent(context, PlaybackService::class.java).also { service ->
+                            service.putExtra(PLAYBACK_ACTION, NEXT)
+                            service.putExtra(TRACK_INFO, it.data?.item)
+                            context.stopService(service)
+                            context.startService(service)
+                        }
+                    }
+
+                    is Resource.Error -> {
                     }
 
                     is Resource.Empty -> {

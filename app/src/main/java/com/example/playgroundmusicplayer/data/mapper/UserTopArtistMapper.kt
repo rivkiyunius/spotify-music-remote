@@ -4,7 +4,7 @@ import com.example.playgroundmusicplayer.data.mapper.base.BaseDataMapper
 import com.example.playgroundmusicplayer.data.mapper.commonmapper.ExternalUrlsLocalDataMapper
 import com.example.playgroundmusicplayer.data.mapper.commonmapper.FollowersLocalDataMapper
 import com.example.playgroundmusicplayer.data.mapper.commonmapper.ImagesLocalDataMapper
-import com.example.playgroundmusicplayer.data.source.response.UserTopArtistData
+import com.example.playgroundmusicplayer.data.source.remote.network.response.UserTopArtistData
 import com.example.playgroundmusicplayer.domain.entity.UserTopArtist
 import javax.inject.Inject
 

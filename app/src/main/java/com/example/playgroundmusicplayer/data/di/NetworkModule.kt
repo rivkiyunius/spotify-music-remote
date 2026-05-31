@@ -2,8 +2,8 @@ package com.example.playgroundmusicplayer.data.di
 
 import android.content.Context
 import com.chuckerteam.chucker.api.ChuckerInterceptor
-import com.example.playgroundmusicplayer.data.source.network.ApiService
-import com.example.playgroundmusicplayer.data.source.preferences.PreferencesManager
+import com.example.playgroundmusicplayer.data.source.remote.network.ApiService
+import com.example.playgroundmusicplayer.data.source.remote.preferences.PreferencesManager
 import com.example.playgroundmusicplayer.utils.AUTHORIZATION
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder

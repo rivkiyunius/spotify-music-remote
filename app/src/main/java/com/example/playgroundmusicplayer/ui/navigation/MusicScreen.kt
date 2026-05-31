@@ -3,7 +3,6 @@ package com.example.playgroundmusicplayer.ui.navigation
 import androidx.annotation.StringRes
 import com.example.playgroundmusicplayer.R
 import kotlinx.serialization.Serializable
-import okhttp3.Route
 
 enum class MusicScreen(@StringRes val title: Int, @StringRes val route: Int) {
     Search(title = R.string.search, route = R.string.search),

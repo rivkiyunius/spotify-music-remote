@@ -1,7 +1,7 @@
 package com.example.playgroundmusicplayer.data.mapper
 
 import com.example.playgroundmusicplayer.data.mapper.base.EntityMapperInterface
-import com.example.playgroundmusicplayer.data.source.request.PlayerRequestData
+import com.example.playgroundmusicplayer.data.source.remote.network.request.PlayerRequestData
 import com.example.playgroundmusicplayer.domain.entity.PlayerRequest
 import javax.inject.Inject
 

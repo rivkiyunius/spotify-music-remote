@@ -18,7 +18,7 @@ fun LastListenMusic(modifier: Modifier = Modifier, topArtist: List<UserTopArtist
         items(topArtist.size) { index ->
             ItemLastListen(
                 title = topArtist[index].name ?: "",
-                imageUrl = topArtist[index].images?.get(0)?.url.toString()
+                imageUrl = topArtist[index].images?.getOrNull(0)?.url ?: ""
             )
         }
     }

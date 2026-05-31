@@ -35,7 +35,7 @@ fun SectionHorizontalPlaylist(
                             onClick(playlist[index]?.id.toString())
                         },
                     title = playlist[index]?.name.toString(),
-                    imageUrl = playlist[index]?.images?.get(0)?.url.toString()
+                    imageUrl = playlist[index]?.images?.getOrNull(0)?.url ?: ""
                 )
             }
         }

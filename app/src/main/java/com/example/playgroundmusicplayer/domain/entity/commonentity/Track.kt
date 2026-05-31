@@ -12,6 +12,7 @@ data class Track(
     var availableMarkets: List<String>? = listOf(),
     var discNumber: Int? = DEFAULT_INT,
     var durationMs: Int = DEFAULT_INT,
+    var isCurrentlyPlaying: Boolean? = false,
     var episode: Boolean? = false,
     var explicit: Boolean? = false,
     var externalIds: ExternalIds? = ExternalIds(),

@@ -1,6 +1,8 @@
 package com.example.playgroundmusicplayer.domain.entity
 
-import com.example.playgroundmusicplayer.domain.entity.commonentity.*
+import com.example.playgroundmusicplayer.domain.entity.commonentity.ExternalUrls
+import com.example.playgroundmusicplayer.domain.entity.commonentity.Followers
+import com.example.playgroundmusicplayer.domain.entity.commonentity.Image
 
 data class UserTopArtist(
     var externalUrls: ExternalUrls?,

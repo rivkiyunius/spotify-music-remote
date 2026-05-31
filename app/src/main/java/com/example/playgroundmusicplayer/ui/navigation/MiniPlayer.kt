@@ -64,7 +64,7 @@ fun MiniPlayer(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 AsyncImage(
-                    playerEntity.album?.images?.get(0)?.url.toString(),
+                    playerEntity.album?.images?.getOrNull(0)?.url ?: DEFAULT_STRING,
                     modifier = Modifier
                         .size(42.dp)
                         .clip(RoundedCornerShape(4.dp)),

@@ -4,9 +4,15 @@ import android.app.Service
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
-import android.util.Log
 import com.example.playgroundmusicplayer.domain.entity.commonentity.Track
-import com.example.playgroundmusicplayer.utils.*
+import com.example.playgroundmusicplayer.utils.FINISH_TRACK
+import com.example.playgroundmusicplayer.utils.NEXT
+import com.example.playgroundmusicplayer.utils.PAUSE
+import com.example.playgroundmusicplayer.utils.PLAY
+import com.example.playgroundmusicplayer.utils.PLAYBACK_ACTION
+import com.example.playgroundmusicplayer.utils.PLAYER_TICK
+import com.example.playgroundmusicplayer.utils.PROGRESS_ELAPSED
+import com.example.playgroundmusicplayer.utils.TRACK_INFO
 import com.example.playgroundmusicplayer.utils.millisecondsToSecond
 import com.example.playgroundmusicplayer.utils.tickerFlow
 import kotlinx.coroutines.CoroutineScope
@@ -44,7 +50,7 @@ class PlaybackService : Service() {
                 TRACK_INFO,
                 Track::class.java
             ) else intent?.getParcelableExtra(TRACK_INFO)
-        val isFromCurrentlyPlay = intent?.getBooleanExtra(FROM_API_CURRENTLY_PLAY, false) ?: false
+        val isFromCurrentlyPlay = data?.isCurrentlyPlaying ?: false
         val durationMs = data?.durationMs?.millisecondsToSecond()?.toLong() ?: 0L
         val progressIntent = Intent()
         progressIntent.putExtra(TRACK_INFO, data)
@@ -60,8 +66,8 @@ class PlaybackService : Service() {
                         progressIntent.action = PLAYER_TICK
                         progressIntent.putExtra(PROGRESS_ELAPSED, it)
                         progressPlayback = it
-                        sendBroadcast(progressIntent)
                     }
+                    sendBroadcast(progressIntent)
                 }
         }
     }

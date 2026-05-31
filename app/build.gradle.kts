@@ -9,6 +9,7 @@ plugins {
     alias(libs.plugins.dagger.hilt)
     alias(libs.plugins.parcelable)
     alias(libs.plugins.serialization)
+    alias(libs.plugins.realm)
 }
 
 val properties = Properties()
@@ -95,6 +96,7 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
     implementation(libs.material)
+    implementation(libs.realm)
     ksp(libs.hilt.android.compiler)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

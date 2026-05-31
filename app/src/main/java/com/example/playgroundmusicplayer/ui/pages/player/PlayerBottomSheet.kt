@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
-import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -56,13 +55,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
-import androidx.hilt.navigation.compose.hiltViewModel
 import coil3.compose.AsyncImage
 import com.example.playgroundmusicplayer.R
 import com.example.playgroundmusicplayer.domain.entity.commonentity.Track
 import com.example.playgroundmusicplayer.ui.pages.player.viewmodel.PlayerViewModel
 import com.example.playgroundmusicplayer.utils.PLAYER_TICK
 import com.example.playgroundmusicplayer.utils.PROGRESS_ELAPSED
+import com.example.playgroundmusicplayer.utils.TRACK_INFO
 import com.example.playgroundmusicplayer.utils.minuteFormat
 
 @RequiresApi(Build.VERSION_CODES.O)
@@ -88,9 +87,12 @@ fun PlayerBottomSheet(
         val intentFilter = IntentFilter()
         intentFilter.addAction(PLAYER_TICK)
         val broadcast = object : BroadcastReceiver() {
+            @RequiresApi(Build.VERSION_CODES.TIRAMISU)
             override fun onReceive(p0: Context?, p1: Intent?) {
                 val progressElapsed = p1?.getLongExtra(PROGRESS_ELAPSED, 0L)
+                val trackInfo = p1?.getParcelableExtra(TRACK_INFO, Track::class.java)
                 progressMusic = progressElapsed?.toFloat() ?: 0f
+                vm.updateTrackInfo(trackInfo ?: Track())
             }
         }
 
@@ -145,7 +147,7 @@ fun PlayerBottomSheet(
             }
             Spacer(modifier.padding(vertical = 64.dp))
             AsyncImage(
-                state.track?.album?.images?.get(0)?.url,
+                state.track?.album?.images?.getOrNull(0)?.url,
                 modifier = modifier
                     .fillMaxWidth()
                     .height(380.dp)
@@ -255,7 +257,10 @@ fun PlayerBottomSheet(
                     painter = painterResource(R.drawable.ic_previous),
                     modifier = Modifier
                         .size(32.dp)
-                        .scale(scaleX = -1f, scaleY = 1f),
+                        .scale(scaleX = -1f, scaleY = 1f)
+                        .clickable {
+                            vm.nextTrack(context)
+                        },
                     colorFilter = ColorFilter.tint(
                         color = Color.White,
                         blendMode = BlendMode.SrcIn

@@ -1,6 +1,6 @@
 package com.example.playgroundmusicplayer.data.utils
 
-import com.example.playgroundmusicplayer.data.source.network.ApiResponse
+import com.example.playgroundmusicplayer.data.source.remote.network.ApiResponse
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
