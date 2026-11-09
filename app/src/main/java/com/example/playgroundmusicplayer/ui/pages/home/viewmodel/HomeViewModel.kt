@@ -3,6 +3,7 @@ package com.example.playgroundmusicplayer.ui.pages.home.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.playgroundmusicplayer.domain.usecase.GetActivePlaylistUseCase
 import com.example.playgroundmusicplayer.domain.usecase.GetDevicesUseCase
 import com.example.playgroundmusicplayer.domain.usecase.GetUserProfileUseCase
 import com.example.playgroundmusicplayer.domain.usecase.GetUserTopArtistUseCase
@@ -23,6 +24,7 @@ class HomeViewModel @Inject constructor(
     private val getUserTopArtistUseCase: GetUserTopArtistUseCase,
     private val getUserTopTracksUseCase: GetUserTopTracksUseCase,
     private val getDevicesUseCase: GetDevicesUseCase,
+    private val getActivePlaylistUseCase: GetActivePlaylistUseCase,
     private val getSearchPlaylistUseCase: SearchPlaylistUseCase
 ) :
     ViewModel() {
@@ -30,6 +32,7 @@ class HomeViewModel @Inject constructor(
     val uiState: StateFlow<HomeUiState> = _uiState
 
     init {
+        getActivePlaylist()
         getUserProfile()
         getUserTopArtist()
         getPlaylistSectionOne("Today's biggest playlist")
@@ -63,7 +66,12 @@ class HomeViewModel @Inject constructor(
             getUserTopArtistUseCase.invoke().collect {
                 when (it) {
                     is Resource.Success -> {
-                        _uiState.update { state -> state.copy(userTopArtist = it.data, isLoadingLastListen = false) }
+                        _uiState.update { state ->
+                            state.copy(
+                                userTopArtist = it.data,
+                                isLoadingLastListen = false
+                            )
+                        }
                         it.data?.joinToString(separator = ",")
                             ?.let { it1 -> Log.d("TAG_SUCCESS", it1) }
                     }
@@ -167,5 +175,11 @@ class HomeViewModel @Inject constructor(
 
     fun audioTypeOnClick(audioType: AudioTypeEnum) {
         _uiState.update { state -> state.copy(audioType = audioType) }
+    }
+
+    fun getActivePlaylist() {
+        viewModelScope.launch {
+            getActivePlaylistUseCase.invoke().collect {  }
+        }
     }
 }

@@ -50,11 +50,11 @@ class MainActivity : ComponentActivity() {
         if (SpotifyAuth.AUTH_TOKEN_REQUEST_CODE == requestCode) {
             when (response.type) {
                 AuthorizationResponse.Type.TOKEN -> {
-                    navViewModel.saveToken(response.accessToken)
+                    navViewModel.saveToken(response.accessToken ?: "")
                 }
 
                 AuthorizationResponse.Type.ERROR -> {
-                    navViewModel.handleErrorLogin(response.error)
+                    navViewModel.handleErrorLogin(response.error ?: "")
                 }
 
                 else -> {}

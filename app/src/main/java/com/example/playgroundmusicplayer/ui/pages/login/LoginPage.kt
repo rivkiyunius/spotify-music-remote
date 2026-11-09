@@ -42,12 +42,14 @@ fun LoginPage(modifier: Modifier = Modifier) {
                 )
                 Button(
                     onClick = {
-                        val request: AuthorizationRequest = SpotifyAuth.getAuthRequest()
-                        AuthorizationClient.openLoginActivity(
-                            activityContext,
-                            SpotifyAuth.AUTH_TOKEN_REQUEST_CODE,
-                            request
-                        )
+                        activityContext?.let { activity ->
+                            val request: AuthorizationRequest = SpotifyAuth.getAuthRequest()
+                            AuthorizationClient.openLoginActivity(
+                                activity,
+                                SpotifyAuth.AUTH_TOKEN_REQUEST_CODE,
+                                request
+                            )
+                        }
                     }, modifier = Modifier
                 ) {
                     Text(text = "Login")

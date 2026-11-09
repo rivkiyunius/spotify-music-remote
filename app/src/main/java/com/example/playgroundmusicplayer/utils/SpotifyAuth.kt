@@ -14,16 +14,18 @@ object SpotifyAuth {
             BuildConfig.CLIENT_ID,
             AuthorizationResponse.Type.TOKEN,
             REDIRECT_URI
-        ).setScopes(
-            arrayOf(
-                "user-read-email",
-                "user-read-private",
-                "user-top-read",
-                "user-read-playback-state",
-                "user-read-currently-playing",
-                "user-modify-playback-state"
-            )
         )
+            .setShowDialog(false)
+            .setScopes(
+                arrayOf(
+                    "user-read-email",
+                    "user-read-private",
+                    "user-top-read",
+                    "user-read-playback-state",
+                    "user-read-currently-playing",
+                    "user-modify-playback-state"
+                )
+            )
             .build()
     }
 }

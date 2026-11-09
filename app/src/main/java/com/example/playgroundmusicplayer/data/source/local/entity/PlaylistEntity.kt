@@ -32,7 +32,7 @@ class PlaylistEntity() : RealmObject {
     var `public`: Boolean? = false
     var snapshotId: String? = DEFAULT_STRING
 
-    var tracks: String? = DEFAULT_STRING
+    var tracks: TracksEntity? = null
 
     var type: String? = DEFAULT_STRING
     var uri: String? = DEFAULT_STRING
@@ -63,7 +63,6 @@ class PlaylistEntity() : RealmObject {
         this.type = type
         this.uri = uri
         this.images = images
-        this.tracks = tracks
         this.owner = owner
     }
 }

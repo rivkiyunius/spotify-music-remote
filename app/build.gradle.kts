@@ -27,8 +27,6 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        manifestPlaceholders["redirectSchemeName"] = "playgroundmusicplayer"
-        manifestPlaceholders["redirectHostName"] = "callback"
         buildConfigField("String", "CLIENT_ID", properties["spotifyKey"].toString())
 
         vectorDrawables {

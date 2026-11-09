@@ -8,9 +8,11 @@ import androidx.annotation.RequiresApi
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.playgroundmusicplayer.domain.entity.TracksRequest
+import com.example.playgroundmusicplayer.domain.entity.commonentity.Playlist
 import com.example.playgroundmusicplayer.domain.entity.commonentity.Track
 import com.example.playgroundmusicplayer.domain.usecase.GetPlaylistUseCase
 import com.example.playgroundmusicplayer.domain.usecase.PlayOrResumeMusicUseCase
+import com.example.playgroundmusicplayer.domain.usecase.SaveActivePlaylistUseCase
 import com.example.playgroundmusicplayer.domain.utils.Resource
 import com.example.playgroundmusicplayer.service.PlaybackService
 import com.example.playgroundmusicplayer.utils.DEFAULT_STRING
@@ -28,7 +30,8 @@ import javax.inject.Inject
 @HiltViewModel
 class PlaylistViewModel @Inject constructor(
     private val getPlaylistUseCase: GetPlaylistUseCase,
-    private val playOrResumeMusicUseCase: PlayOrResumeMusicUseCase
+    private val playOrResumeMusicUseCase: PlayOrResumeMusicUseCase,
+    private val saveActivePlaylistUseCase: SaveActivePlaylistUseCase
 ) :
     ViewModel() {
 
@@ -100,4 +103,9 @@ class PlaylistViewModel @Inject constructor(
         }
     }
 
+    fun saveActivePlaylist(playlist: Playlist) {
+        viewModelScope.launch {
+            saveActivePlaylistUseCase.invoke(playlist)
+        }
+    }
 }

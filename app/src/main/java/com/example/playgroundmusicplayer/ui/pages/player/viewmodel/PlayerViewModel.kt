@@ -9,9 +9,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.playgroundmusicplayer.domain.entity.TracksRequest
 import com.example.playgroundmusicplayer.domain.entity.commonentity.Track
+import com.example.playgroundmusicplayer.domain.usecase.NextAndPreviousTrackUseCase
 import com.example.playgroundmusicplayer.domain.usecase.PauseMusicUseCase
 import com.example.playgroundmusicplayer.domain.usecase.PlayOrResumeMusicUseCase
-import com.example.playgroundmusicplayer.domain.usecase.SkipToNextSongUseCase
 import com.example.playgroundmusicplayer.domain.utils.Resource
 import com.example.playgroundmusicplayer.service.PlaybackService
 import com.example.playgroundmusicplayer.utils.DEFAULT_STRING
@@ -19,6 +19,7 @@ import com.example.playgroundmusicplayer.utils.NEXT
 import com.example.playgroundmusicplayer.utils.PAUSE
 import com.example.playgroundmusicplayer.utils.PLAY
 import com.example.playgroundmusicplayer.utils.PLAYBACK_ACTION
+import com.example.playgroundmusicplayer.utils.PREVIOUS
 import com.example.playgroundmusicplayer.utils.PROGRESS_ELAPSED
 import com.example.playgroundmusicplayer.utils.TRACK_INFO
 import com.example.playgroundmusicplayer.utils.millisecondsToSecond
@@ -34,7 +35,7 @@ import javax.inject.Inject
 class PlayerViewModel @Inject constructor(
     private val playOrResumeMusicUseCase: PlayOrResumeMusicUseCase,
     private val pauseMusicUseCase: PauseMusicUseCase,
-    private val skipToNextSongUseCase: SkipToNextSongUseCase
+    private val nextAndPreviousTrackUseCase: NextAndPreviousTrackUseCase
 ) :
     ViewModel() {
     private val _uiState = MutableStateFlow(PlayerUiState())
@@ -122,12 +123,37 @@ class PlayerViewModel @Inject constructor(
 
     fun nextTrack(context: Context) {
         viewModelScope.launch {
-            skipToNextSongUseCase.invoke(DEFAULT_STRING).collect {
+            nextAndPreviousTrackUseCase.invoke(Pair(DEFAULT_STRING, NEXT)).collect {
                 when (it) {
                     is Resource.Success -> {
                         _uiState.update { state -> state.copy(track = it.data?.item) }
                         Intent(context, PlaybackService::class.java).also { service ->
                             service.putExtra(PLAYBACK_ACTION, NEXT)
+                            service.putExtra(TRACK_INFO, it.data?.item)
+                            context.stopService(service)
+                            context.startService(service)
+                        }
+                    }
+
+                    is Resource.Error -> {
+                    }
+
+                    is Resource.Empty -> {
+                        Log.d("TAG_EMPTY", "empty")
+                    }
+                }
+            }
+        }
+    }
+
+    fun previousTrack(context: Context) {
+        viewModelScope.launch {
+            nextAndPreviousTrackUseCase.invoke(Pair(DEFAULT_STRING, PREVIOUS)).collect {
+                when (it) {
+                    is Resource.Success -> {
+                        _uiState.update { state -> state.copy(track = it.data?.item) }
+                        Intent(context, PlaybackService::class.java).also { service ->
+                            service.putExtra(PLAYBACK_ACTION, PREVIOUS)
                             service.putExtra(TRACK_INFO, it.data?.item)
                             context.stopService(service)
                             context.startService(service)

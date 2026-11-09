@@ -39,7 +39,11 @@ class NetworkModule {
             val request = chainRequest.newBuilder()
                 .addHeader(AUTHORIZATION, "Bearer ${preferencesManager.getTokenLogin() ?: ""}")
                 .build()
-            chain.proceed(request)
+            val response = chain.proceed(request)
+            if (response.code == 401) {
+                preferencesManager.clearToken()
+            }
+            response
         }
     }
 

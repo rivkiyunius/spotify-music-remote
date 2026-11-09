@@ -214,7 +214,10 @@ fun PlayerBottomSheet(
             ) {
                 Image(
                     painter = painterResource(R.drawable.ic_previous),
-                    modifier = Modifier.size(32.dp),
+                    modifier = Modifier.size(32.dp)
+                        .clickable {
+                            vm.previousTrack(context)
+                        },
                     colorFilter = ColorFilter.tint(
                         color = Color.White,
                         blendMode = BlendMode.SrcIn

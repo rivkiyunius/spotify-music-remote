@@ -72,6 +72,7 @@ fun PlaylistPage(
         if (playbackState.device == null) {
             openDevicesSheet()
         } else {
+            viewModel.saveActivePlaylist(state.playlist ?: Playlist())
             viewModel.playOrPauseMusic(
                 context = context,
                 progress = 0f,

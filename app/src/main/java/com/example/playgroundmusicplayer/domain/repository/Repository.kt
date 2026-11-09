@@ -3,6 +3,7 @@ package com.example.playgroundmusicplayer.domain.repository
 import com.example.playgroundmusicplayer.domain.entity.Devices
 import com.example.playgroundmusicplayer.domain.entity.EmptyDTO
 import com.example.playgroundmusicplayer.domain.entity.PlaybackDTO
+import com.example.playgroundmusicplayer.domain.entity.PlayerQueueDTO
 import com.example.playgroundmusicplayer.domain.entity.PlayerRequest
 import com.example.playgroundmusicplayer.domain.entity.SearchPlaylistDTO
 import com.example.playgroundmusicplayer.domain.entity.UserProfile
@@ -24,6 +25,10 @@ interface Repository {
     suspend fun getSearchPlaylists(querySearch: String): Flow<Resource<SearchPlaylistDTO>>
     suspend fun getPlaylist(playlistId: String): Flow<Resource<Playlist>>
     suspend fun getPlaybackState(): Flow<Resource<PlaybackDTO>>
-    suspend fun skipToNextSong(deviceId: String): Flow<Resource<PlaybackDTO>>
+    suspend fun skipToNextSong(deviceId: String): Flow<Resource<EmptyDTO>>
+    suspend fun previousSong(deviceId: String): Flow<Resource<EmptyDTO>>
     suspend fun getCurrentlyPlay(): Flow<Resource<PlaybackDTO>>
+    suspend fun saveToActivePlaylist(playlist: Playlist)
+    suspend fun getActivePlaylist(): Flow<Playlist>
+    suspend fun getUserQueue(): Flow<PlayerQueueDTO>
 }

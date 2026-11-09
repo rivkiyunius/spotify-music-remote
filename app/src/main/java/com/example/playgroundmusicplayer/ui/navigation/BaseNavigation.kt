@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
+import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -156,6 +157,7 @@ fun BaseNavigation(
                 val playbackAction = p1?.getStringExtra(PLAYBACK_ACTION)
                 val finishTrack = p1?.getBooleanExtra(FINISH_TRACK, false)
                 progressMusic = progressElapsed?.toFloat() ?: 0f
+                Log.d("TAG_PROGRESS_MUSIC", progressElapsed.toString())
                 if (finishTrack == true) {
                     playbackVm.getCurrentlyPlaying(context)
                 } else {

@@ -1,6 +1,8 @@
 package com.example.playgroundmusicplayer.domain.di
 
 import com.example.playgroundmusicplayer.domain.repository.Repository
+import com.example.playgroundmusicplayer.domain.usecase.GetActivePlaylistUseCase
+import com.example.playgroundmusicplayer.domain.usecase.GetActivePlaylistUseCaseImpl
 import com.example.playgroundmusicplayer.domain.usecase.GetCurrentlyPlayUseCase
 import com.example.playgroundmusicplayer.domain.usecase.GetCurrentlyPlayUseCaseImpl
 import com.example.playgroundmusicplayer.domain.usecase.GetDevicesUseCase
@@ -17,16 +19,18 @@ import com.example.playgroundmusicplayer.domain.usecase.GetUserTopArtistUseCase
 import com.example.playgroundmusicplayer.domain.usecase.GetUserTopArtistUseCaseImpl
 import com.example.playgroundmusicplayer.domain.usecase.GetUserTopTracksUseCase
 import com.example.playgroundmusicplayer.domain.usecase.GetUserTopTracksUseCaseImpl
+import com.example.playgroundmusicplayer.domain.usecase.NextAndPreviousTrackUseCase
+import com.example.playgroundmusicplayer.domain.usecase.NextAndPreviousTrackUseCaseImpl
 import com.example.playgroundmusicplayer.domain.usecase.PauseMusicUseCase
 import com.example.playgroundmusicplayer.domain.usecase.PauseMusicUseCaseImpl
 import com.example.playgroundmusicplayer.domain.usecase.PlayOrPauseMusicUseCaseImpl
 import com.example.playgroundmusicplayer.domain.usecase.PlayOrResumeMusicUseCase
+import com.example.playgroundmusicplayer.domain.usecase.SaveActivePlaylistUseCase
+import com.example.playgroundmusicplayer.domain.usecase.SaveActivePlaylistUseCaseImpl
 import com.example.playgroundmusicplayer.domain.usecase.SaveTokenUseCase
 import com.example.playgroundmusicplayer.domain.usecase.SaveTokenUseCaseImpl
 import com.example.playgroundmusicplayer.domain.usecase.SearchPlaylistUseCase
 import com.example.playgroundmusicplayer.domain.usecase.SearchPlaylistUseCaseImpl
-import com.example.playgroundmusicplayer.domain.usecase.SkipToNextSongUseCase
-import com.example.playgroundmusicplayer.domain.usecase.SkipToNextSongUseCaseImpl
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -80,10 +84,18 @@ class UseCaseModule {
         GetPlaybackStateUseCaseImpl(repository)
 
     @Provides
-    fun provideSkipToNextSongUseCase(repository: Repository): SkipToNextSongUseCase =
-        SkipToNextSongUseCaseImpl(repository)
+    fun provideNextAndPreviousTrackUseCase(repository: Repository): NextAndPreviousTrackUseCase =
+        NextAndPreviousTrackUseCaseImpl(repository)
 
     @Provides
     fun provideGetCurrentlyPlayUseCase(repository: Repository): GetCurrentlyPlayUseCase =
         GetCurrentlyPlayUseCaseImpl(repository)
+
+    @Provides
+    fun provideSaveActivePlaylistUseCase(repository: Repository): SaveActivePlaylistUseCase =
+        SaveActivePlaylistUseCaseImpl(repository)
+
+    @Provides
+    fun provideGetActivePlaylistUseCase(repository: Repository): GetActivePlaylistUseCase =
+        GetActivePlaylistUseCaseImpl(repository)
 }

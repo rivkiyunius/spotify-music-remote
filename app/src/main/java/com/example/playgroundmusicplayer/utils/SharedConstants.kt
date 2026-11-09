@@ -11,6 +11,8 @@ const val DEFAULT_INT = 0
 
 const val CHANNEL_ID = "Music_Player"
 const val DEVICE_ID = "DEVICE_ID"
+const val PLAYLIST_POSITION = "PLAYLIST_POSITION"
+const val CURRENT_QUEUE_URI = "CURRENT_QUEUE_URI"
 
 
 // PLAYBACK ACTION
