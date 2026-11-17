@@ -29,7 +29,7 @@ data class PlayerRequestData(
     }
 
     data class OffsetData(
-        @SerializedName("position")
-        var position: Int?
+        @SerializedName("uri")
+        var uri: String?
     )
 }

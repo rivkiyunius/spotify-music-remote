@@ -4,8 +4,8 @@ import com.example.playgroundmusicplayer.data.di.DefaultDispatcher
 import com.example.playgroundmusicplayer.data.source.remote.network.ApiResponse
 import com.example.playgroundmusicplayer.data.source.remote.network.ApiService
 import com.example.playgroundmusicplayer.data.source.remote.network.request.PlayerRequestData
+import com.example.playgroundmusicplayer.data.source.remote.network.request.TransferPlaybackRequestData
 import com.example.playgroundmusicplayer.data.source.remote.network.response.DevicesData
-import com.example.playgroundmusicplayer.data.source.remote.network.response.EmptyResponse
 import com.example.playgroundmusicplayer.data.source.remote.network.response.PlaybackData
 import com.example.playgroundmusicplayer.data.source.remote.network.response.PlayerQueueData
 import com.example.playgroundmusicplayer.data.source.remote.network.response.SearchPlaylistData
@@ -17,6 +17,7 @@ import com.example.playgroundmusicplayer.data.utils.getResponse
 import com.example.playgroundmusicplayer.utils.PLAYLIST
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
+import okhttp3.ResponseBody
 import javax.inject.Inject
 
 class RemoteDataSourceImpl @Inject constructor(
@@ -38,7 +39,7 @@ class RemoteDataSourceImpl @Inject constructor(
     override suspend fun playOrResumeMusic(
         deviceId: String,
         playerRequest: PlayerRequestData
-    ): Flow<ApiResponse<EmptyResponse?>> =
+    ): Flow<ApiResponse<ResponseBody?>> =
         getResponse(dispatcher) { apiService.playOrResumeMusic(deviceId, playerRequest) }
 
     override suspend fun pauseMusic(): Flow<ApiResponse<String?>> =
@@ -55,12 +56,22 @@ class RemoteDataSourceImpl @Inject constructor(
     override suspend fun getPlaybackState(): Flow<ApiResponse<PlaybackData?>> =
         getResponse(dispatcher) { apiService.getPlaybackState() }
 
-    override suspend fun skipToNextSong(deviceId: String): Flow<ApiResponse<EmptyResponse?>> =
+    override suspend fun skipToNextSong(deviceId: String): Flow<ApiResponse<ResponseBody?>> =
         getResponse(dispatcher) { apiService.skipToNextSong(deviceId) }
+
+    override suspend fun skipToPreviousSong(deviceId: String): Flow<ApiResponse<ResponseBody?>> =
+        getResponse(dispatcher) { apiService.skipToPreviousSong(deviceId) }
 
     override suspend fun getCurrentlyPlay(): Flow<ApiResponse<PlaybackData?>> =
         getResponse(dispatcher) { apiService.getCurrentlyPlay() }
 
     override suspend fun getUserQueue(): Flow<ApiResponse<PlayerQueueData?>> =
         getResponse(dispatcher) { apiService.getUserQueue() }
+
+    override suspend fun transferPlayback(deviceIds: List<String>): Flow<ApiResponse<ResponseBody?>> =
+        getResponse(dispatcher) {
+            val request = TransferPlaybackRequestData(deviceIds = deviceIds)
+            apiService.transferPlayback(request)
+        }
+
 }

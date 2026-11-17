@@ -15,7 +15,6 @@ object SpotifyAuth {
             AuthorizationResponse.Type.TOKEN,
             REDIRECT_URI
         )
-            .setShowDialog(false)
             .setScopes(
                 arrayOf(
                     "user-read-email",

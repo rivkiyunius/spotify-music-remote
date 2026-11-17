@@ -3,6 +3,7 @@ package com.example.playgroundmusicplayer.ui.pages.home.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -31,45 +32,42 @@ fun HeadersProfile(
     onChangeType: (AudioTypeEnum) -> Unit,
 ) {
     TopAppBar(
-        modifier = modifier
-            .background(MaterialTheme.colorScheme.background)
-            .padding(top = 0.dp),
+        modifier = modifier.background(MaterialTheme.colorScheme.background),
+        windowInsets = WindowInsets(0.dp),
         title = {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            AsyncImage(
-                model = imageUrl,
-                modifier = Modifier
-                    .size(24.dp)
-                    .clip(CircleShape),
-                contentScale = ContentScale.Crop,
-                contentDescription = "Profile Photo"
-            )
-            CustomChip(
-                modifier = modifier,
-                "All",
-                isActive = AudioTypeEnum.All == audioType,
-                type = AudioTypeEnum.All
-            ) { type ->
-                onChangeType(type)
-            }
-            CustomChip(
-                modifier = modifier,
-                "Music",
-                isActive = AudioTypeEnum.Music == audioType,
-                type = AudioTypeEnum.Music
-            ) { type ->
-                onChangeType(type)
-            }
-            CustomChip(
-                modifier = modifier,
-                "Podcast",
-                isActive = AudioTypeEnum.Podcast == audioType,
-                type = AudioTypeEnum.Podcast
-            ) { type ->
-                onChangeType(type)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AsyncImage(
+                    model = imageUrl,
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape),
+                    contentScale = ContentScale.Crop,
+                    contentDescription = "Profile Photo"
+                )
+                CustomChip(
+                    text = "All",
+                    isActive = AudioTypeEnum.All == audioType,
+                    type = AudioTypeEnum.All
+                ) { type ->
+                    onChangeType(type)
+                }
+                CustomChip(
+                    text = "Music",
+                    isActive = AudioTypeEnum.Music == audioType,
+                    type = AudioTypeEnum.Music
+                ) { type ->
+                    onChangeType(type)
+                }
+                CustomChip(
+                    text = "Podcast",
+                    isActive = AudioTypeEnum.Podcast == audioType,
+                    type = AudioTypeEnum.Podcast
+                ) { type ->
+                    onChangeType(type)
+                }
             }
         }
-    })
+    )
 }
 
 @Composable
@@ -81,7 +79,7 @@ fun <T> CustomChip(
     onClick: (T) -> Unit
 ) {
     Surface(
-        modifier = Modifier
+        modifier = modifier
             .padding(start = 8.dp)
             .clickable { onClick(type) },
         shape = RoundedCornerShape(24.dp),
@@ -89,7 +87,7 @@ fun <T> CustomChip(
     ) {
         Text(
             text,
-            modifier = Modifier.padding(vertical = 4.dp, horizontal = 14.dp),
+            modifier = Modifier.padding(vertical = 2.dp, horizontal = 14.dp),
             fontSize = 14.sp
         )
     }

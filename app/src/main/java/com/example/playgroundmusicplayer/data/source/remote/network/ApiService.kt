@@ -1,8 +1,8 @@
 package com.example.playgroundmusicplayer.data.source.remote.network
 
 import com.example.playgroundmusicplayer.data.source.remote.network.request.PlayerRequestData
+import com.example.playgroundmusicplayer.data.source.remote.network.request.TransferPlaybackRequestData
 import com.example.playgroundmusicplayer.data.source.remote.network.response.DevicesData
-import com.example.playgroundmusicplayer.data.source.remote.network.response.EmptyResponse
 import com.example.playgroundmusicplayer.data.source.remote.network.response.PlaybackData
 import com.example.playgroundmusicplayer.data.source.remote.network.response.PlayerQueueData
 import com.example.playgroundmusicplayer.data.source.remote.network.response.SearchPlaylistData
@@ -10,6 +10,7 @@ import com.example.playgroundmusicplayer.data.source.remote.network.response.Use
 import com.example.playgroundmusicplayer.data.source.remote.network.response.UserTopArtistData
 import com.example.playgroundmusicplayer.data.source.remote.network.response.UserTopTracksData
 import com.example.playgroundmusicplayer.data.source.remote.network.response.commonresponse.PlaylistData
+import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
@@ -41,7 +42,7 @@ interface ApiService {
     suspend fun playOrResumeMusic(
         @Query("device_id") deviceId: String,
         @Body request: PlayerRequestData
-    ): Response<EmptyResponse>
+    ): Response<ResponseBody>
 
     @PUT("v1/me/player/pause")
     suspend fun pauseMusic(): Response<String?>
@@ -60,11 +61,17 @@ interface ApiService {
     suspend fun getPlaybackState(): Response<PlaybackData>
 
     @POST("v1/me/player/next")
-    suspend fun skipToNextSong(@Query("device_id") deviceId: String): Response<EmptyResponse>
+    suspend fun skipToNextSong(@Query("device_id") deviceId: String): Response<ResponseBody>
+
+    @POST("v1/me/player/previous")
+    suspend fun skipToPreviousSong(@Query("device_id") deviceId: String): Response<ResponseBody>
 
     @GET("v1/me/player/currently-playing")
     suspend fun getCurrentlyPlay(): Response<PlaybackData>
 
     @GET("v1/me/player/queue")
     suspend fun getUserQueue(): Response<PlayerQueueData>
+
+    @PUT("v1/me/player")
+    suspend fun transferPlayback(@Body request: TransferPlaybackRequestData): Response<ResponseBody>
 }

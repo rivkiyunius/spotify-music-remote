@@ -5,11 +5,12 @@ import com.example.playgroundmusicplayer.domain.entity.commonentity.Track
 
 data class PlaybackDTO(
     var actions: Actions,
-    var context: Context,
+    var context: Context?,
     var currentlyPlayingType: String,
     var device: Devices.Device,
     var isPlaying: Boolean,
     var item: Track,
+    var playlistName: String,
     var progressMs: Int,
     var repeatState: String,
     var shuffleState: Boolean,

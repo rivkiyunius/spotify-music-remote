@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.playgroundmusicplayer.domain.entity.TracksRequest
 import com.example.playgroundmusicplayer.domain.entity.commonentity.Track
+import com.example.playgroundmusicplayer.domain.usecase.GetTracksQueueUseCase
 import com.example.playgroundmusicplayer.domain.usecase.NextAndPreviousTrackUseCase
 import com.example.playgroundmusicplayer.domain.usecase.PauseMusicUseCase
 import com.example.playgroundmusicplayer.domain.usecase.PlayOrResumeMusicUseCase
@@ -25,17 +26,20 @@ import com.example.playgroundmusicplayer.utils.TRACK_INFO
 import com.example.playgroundmusicplayer.utils.millisecondsToSecond
 import com.example.playgroundmusicplayer.utils.secondToMillisecond
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 
 @HiltViewModel
 class PlayerViewModel @Inject constructor(
     private val playOrResumeMusicUseCase: PlayOrResumeMusicUseCase,
     private val pauseMusicUseCase: PauseMusicUseCase,
-    private val nextAndPreviousTrackUseCase: NextAndPreviousTrackUseCase
+    private val nextAndPreviousTrackUseCase: NextAndPreviousTrackUseCase,
+    private val getTracksQueueUseCase: GetTracksQueueUseCase
 ) :
     ViewModel() {
     private val _uiState = MutableStateFlow(PlayerUiState())
@@ -58,23 +62,35 @@ class PlayerViewModel @Inject constructor(
     @RequiresApi(Build.VERSION_CODES.O)
     fun playOrPauseMusic(
         context: Context,
+        contextUri: String?,
         uri: String,
         offset: Int? = 1,
         progress: Float? = 0f,
-        duration: Int,
-        isPlayed: Boolean
+        isPlayed: Boolean,
+        newTrack: Track? = null
     ) {
         val request = TracksRequest(
+            contextUri = contextUri,
             uri = uri,
             offset = offset ?: 1,
             progress = progress?.toInt()?.secondToMillisecond() ?: 0,
             deviceId = DEFAULT_STRING
         )
         viewModelScope.launch {
+            delay(300.milliseconds)
             playOrResumeMusicUseCase.invoke(request).collect {
                 when (it) {
                     is Resource.Success -> {
-                        _uiState.update { state -> state.copy(isPlay = isPlayed) }
+                        if (newTrack != null) {
+                            _uiState.update { state ->
+                                state.copy(
+                                    isPlay = isPlayed,
+                                    track = newTrack,
+                                    durationTrack = newTrack.durationMs.millisecondsToSecond().toFloat(),
+                                    playerQueue = state.playerQueue?.copy(currentlyPlaying = newTrack)
+                                )
+                            }
+                        }
                         Intent(context, PlaybackService::class.java).also { service ->
                             service.putExtra(PLAYBACK_ACTION, PLAY)
                             service.putExtra(TRACK_INFO, uiState.value.track)
@@ -82,6 +98,8 @@ class PlayerViewModel @Inject constructor(
                             if (progress == 0f) context.stopService(service)
                             context.startService(service)
                         }
+                        delay(500.milliseconds)
+                        getTracksQueue()
                     }
 
                     is Resource.Error -> {
@@ -165,6 +183,26 @@ class PlayerViewModel @Inject constructor(
 
                     is Resource.Empty -> {
                         Log.d("TAG_EMPTY", "empty")
+                    }
+                }
+            }
+        }
+    }
+
+    fun getTracksQueue() {
+        viewModelScope.launch {
+            getTracksQueueUseCase.invoke().collect {
+                when (it) {
+                    is Resource.Success -> {
+                        _uiState.update { state -> state.copy(playerQueue = it.data) }
+                    }
+
+                    is Resource.Error -> {
+
+                    }
+
+                    is Resource.Empty -> {
+
                     }
                 }
             }

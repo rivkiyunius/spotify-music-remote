@@ -71,7 +71,11 @@ import com.example.playgroundmusicplayer.utils.PLAY
 import com.example.playgroundmusicplayer.utils.PLAYBACK_ACTION
 import com.example.playgroundmusicplayer.utils.PLAYER_TICK
 import com.example.playgroundmusicplayer.utils.PROGRESS_ELAPSED
+import com.example.playgroundmusicplayer.utils.SYNC_PROGRESS_TRACK
 import com.example.playgroundmusicplayer.utils.TRACK_INFO
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalMaterial3Api::class)
 @RequiresApi(Build.VERSION_CODES.O)
@@ -123,7 +127,7 @@ fun BaseNavigation(
     }
 
     LaunchedEffect(lifecycleState) {
-        when(lifecycleState) {
+        when (lifecycleState) {
             Lifecycle.State.DESTROYED -> {}
             Lifecycle.State.INITIALIZED -> {}
             Lifecycle.State.CREATED -> {}
@@ -156,10 +160,17 @@ fun BaseNavigation(
                 val trackInfo = p1?.getParcelableExtra(TRACK_INFO, Track::class.java)
                 val playbackAction = p1?.getStringExtra(PLAYBACK_ACTION)
                 val finishTrack = p1?.getBooleanExtra(FINISH_TRACK, false)
+                val isShouldSyncProgress = p1?.getBooleanExtra(SYNC_PROGRESS_TRACK, false)
                 progressMusic = progressElapsed?.toFloat() ?: 0f
-                Log.d("TAG_PROGRESS_MUSIC", progressElapsed.toString())
-                if (finishTrack == true) {
+                if (isShouldSyncProgress == true) {
                     playbackVm.getCurrentlyPlaying(context)
+                }
+
+                if (finishTrack == true) {
+                    runBlocking {
+                        delay(500.milliseconds)
+                        playbackVm.getCurrentlyPlaying(context)
+                    }
                 } else {
                     playbackVm.savePlayerInfo(trackInfo ?: Track())
                     playbackVm.updatePlaybackAction(playbackAction == PLAY)
@@ -193,8 +204,9 @@ fun BaseNavigation(
                                 isShowBottomSheet = true
                             },
                             progressMusic = progressMusic,
-                            playerEntity = playbackState.playerInfo ?: Track(),
+                            playerEntity = playbackState.currentTrack ?: Track(),
                             isPlay = playbackState.isPlay,
+                            currentDevice = playbackState.device?.name ?: DEFAULT_STRING,
                             onProgressChange = { progress -> progressMusic = progress },
                             onClickDevice = { isShowBottomSheetDevice = true },
                             onClickPlay = {
@@ -203,9 +215,9 @@ fun BaseNavigation(
                                 } else {
                                     playbackVm.playOrResumeMusic(
                                         context = context,
-                                        uri = playbackState.playerInfo?.uri ?: DEFAULT_STRING,
+                                        uri = playbackState.currentTrack?.uri ?: DEFAULT_STRING,
                                         progress = progressMusic,
-                                        isPlayed = true
+                                        contextUri = playbackState.contextUri,
                                     )
                                 }
                             }
@@ -254,7 +266,8 @@ fun BaseNavigation(
                 PlaylistPage(
                     playlistId = playlistId,
                     playbackVm = playbackVm,
-                    openDevicesSheet = {
+                    openDevicesSheet = { uri, track ->
+                        playbackVm.setTrackUri(uri, track)
                         isShowBottomSheetDevice = true
                     },
                     onBackClick = {
@@ -268,9 +281,12 @@ fun BaseNavigation(
             WithViewModelStoreOwner(sheetState.isVisible) {
                 PlayerBottomSheet(
                     sheetState = sheetState,
-                    track = playbackState.playerInfo ?: Track(),
+                    track = playbackState.currentTrack ?: Track(),
+                    contextUri = playbackState.contextUri,
+                    playlistName = playbackState.playlistName ?: DEFAULT_STRING,
+                    activeDevice = playbackState.device?.name ?: DEFAULT_STRING,
                     vm = playerVm,
-                    isFromMiniPlayer = true
+                    isPlay = playbackState.isPlay
                 ) { isPlay ->
                     isShowBottomSheet = false
                     playbackVm.updatePlaybackAction(isPlay)
@@ -284,13 +300,18 @@ fun BaseNavigation(
                     sheetState = sheetStateDevice,
                     viewModel = devicesVm,
                     onClickDevice = { device ->
-                        playbackVm.playOrResumeMusic(
-                            context = context,
-                            uri = playbackState.playerInfo?.uri.toString(),
-                            progress = progressMusic,
-                            device = device,
-                            isPlayed = true,
-                        )
+                        if (playbackState.isPlay) {
+                            Log.d("TAG_DEVICES_ON_CLICK", device.id.toString())
+                            playbackVm.transferPlayback(device.id.toString())
+                        } else {
+                            playbackVm.playOrResumeMusic(
+                                context = context,
+                                uri = playbackState.currentTrack?.uri.toString(),
+                                contextUri = playbackState.contextUri,
+                                progress = progressMusic,
+                                device = device,
+                            )
+                        }
                         isShowBottomSheetDevice = false
                     },
                     onDismiss = {

@@ -13,6 +13,8 @@ import com.example.playgroundmusicplayer.domain.usecase.GetPlaylistUseCase
 import com.example.playgroundmusicplayer.domain.usecase.GetPlaylistUseCaseImpl
 import com.example.playgroundmusicplayer.domain.usecase.GetTokenUseCase
 import com.example.playgroundmusicplayer.domain.usecase.GetTokenUseCaseImpl
+import com.example.playgroundmusicplayer.domain.usecase.GetTracksQueueUseCase
+import com.example.playgroundmusicplayer.domain.usecase.GetTracksQueueUseCaseImpl
 import com.example.playgroundmusicplayer.domain.usecase.GetUserProfileUseCase
 import com.example.playgroundmusicplayer.domain.usecase.GetUserProfileUseCaseImpl
 import com.example.playgroundmusicplayer.domain.usecase.GetUserTopArtistUseCase
@@ -31,6 +33,8 @@ import com.example.playgroundmusicplayer.domain.usecase.SaveTokenUseCase
 import com.example.playgroundmusicplayer.domain.usecase.SaveTokenUseCaseImpl
 import com.example.playgroundmusicplayer.domain.usecase.SearchPlaylistUseCase
 import com.example.playgroundmusicplayer.domain.usecase.SearchPlaylistUseCaseImpl
+import com.example.playgroundmusicplayer.domain.usecase.TransferPlaybackUseCase
+import com.example.playgroundmusicplayer.domain.usecase.TransferPlaybackUseCaseImpl
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -98,4 +102,12 @@ class UseCaseModule {
     @Provides
     fun provideGetActivePlaylistUseCase(repository: Repository): GetActivePlaylistUseCase =
         GetActivePlaylistUseCaseImpl(repository)
+
+    @Provides
+    fun provideGetTracksQueueUseCase(repository: Repository): GetTracksQueueUseCase =
+        GetTracksQueueUseCaseImpl(repository)
+
+    @Provides
+    fun provideTransferPlaybackUseCase(repository: Repository): TransferPlaybackUseCase =
+        TransferPlaybackUseCaseImpl(repository)
 }

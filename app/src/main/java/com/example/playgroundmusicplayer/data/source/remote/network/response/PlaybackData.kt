@@ -9,7 +9,7 @@ data class PlaybackData(
     @SerializedName("actions")
     var actions: Actions,
     @SerializedName("context")
-    var context: Context,
+    var context: Context?,
     @SerializedName("currently_playing_type")
     var currentlyPlayingType: String,
     @SerializedName("device")

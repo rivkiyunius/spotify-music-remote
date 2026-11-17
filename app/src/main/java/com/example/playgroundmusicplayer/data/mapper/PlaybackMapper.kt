@@ -25,7 +25,8 @@ class PlaybackMapper @Inject constructor(
             progressMs = model?.progressMs ?: 0,
             isPlaying = model?.isPlaying ?: false,
             smartShuffle = model?.smartShuffle ?: false,
-            currentlyPlayingType = model?.currentlyPlayingType ?: ""
+            currentlyPlayingType = model?.currentlyPlayingType ?: "",
+            playlistName = ""
         )
     }
 }

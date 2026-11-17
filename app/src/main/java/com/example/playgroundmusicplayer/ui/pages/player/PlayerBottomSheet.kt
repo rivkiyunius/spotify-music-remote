@@ -33,6 +33,7 @@ import androidx.compose.material3.SheetState
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -40,6 +41,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,6 +53,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -58,7 +61,10 @@ import androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
 import coil3.compose.AsyncImage
 import com.example.playgroundmusicplayer.R
 import com.example.playgroundmusicplayer.domain.entity.commonentity.Track
+import com.example.playgroundmusicplayer.ui.base.customviewmodel.WithViewModelStoreOwner
 import com.example.playgroundmusicplayer.ui.pages.player.viewmodel.PlayerViewModel
+import com.example.playgroundmusicplayer.ui.pages.trackqueue.TrackQueueBottomSheet
+import com.example.playgroundmusicplayer.utils.DEFAULT_STRING
 import com.example.playgroundmusicplayer.utils.PLAYER_TICK
 import com.example.playgroundmusicplayer.utils.PROGRESS_ELAPSED
 import com.example.playgroundmusicplayer.utils.TRACK_INFO
@@ -70,17 +76,23 @@ import com.example.playgroundmusicplayer.utils.minuteFormat
 fun PlayerBottomSheet(
     modifier: Modifier = Modifier,
     sheetState: SheetState,
+    contextUri: String?,
     track: Track,
+    playlistName: String,
+    activeDevice: String,
     vm: PlayerViewModel,
-    isFromMiniPlayer: Boolean = false,
+    isPlay: Boolean = false,
     onDismiss: (Boolean) -> Unit
 ) {
     val state = vm.uiState.collectAsState().value
     val context = LocalContext.current
     var progressMusic by remember { mutableFloatStateOf(0f) }
+    val shQueueList = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+    var isBottomSheetQueue by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        vm.initPlayer(track, isFromMiniPlayer)
+        vm.initPlayer(track, isPlay)
+        vm.getTracksQueue()
     }
 
     DisposableEffect(context) {
@@ -137,7 +149,15 @@ fun PlayerBottomSheet(
                     contentDescription = "",
                     tint = Color.White
                 )
-                Text("Player Test", style = MaterialTheme.typography.titleMedium)
+                if (playlistName != "") {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("Playing from Playlist", style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            playlistName,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.W700)
+                        )
+                    }
+                }
                 Icon(
                     Icons.Rounded.MoreVert,
                     modifier = Modifier.size(24.dp),
@@ -214,7 +234,8 @@ fun PlayerBottomSheet(
             ) {
                 Image(
                     painter = painterResource(R.drawable.ic_previous),
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier
+                        .size(32.dp)
                         .clickable {
                             vm.previousTrack(context)
                         },
@@ -236,8 +257,8 @@ fun PlayerBottomSheet(
                             } else {
                                 vm.playOrPauseMusic(
                                     context = context,
+                                    contextUri = contextUri,
                                     uri = track.uri ?: "",
-                                    duration = track.durationMs,
                                     progress = progressMusic,
                                     isPlayed = true
                                 )
@@ -270,7 +291,89 @@ fun PlayerBottomSheet(
                     ),
                     contentDescription = ""
                 )
-
+            }
+            Row(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        modifier = modifier
+                            .padding(end = 2.dp)
+                            .size(20.dp),
+                        painter = painterResource(R.drawable.ic_device_laptop),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        activeDevice,
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                Row {
+                    Icon(
+                        modifier = modifier
+                            .padding(end = 2.dp)
+                            .size(20.dp),
+                        painter = painterResource(R.drawable.ic_share),
+                        contentDescription = null,
+                        tint = Color.White
+                    )
+                    Spacer(modifier.padding(horizontal = 8.dp))
+                    Icon(
+                        modifier = modifier
+                            .padding(end = 2.dp)
+                            .scale(scaleX = 1f, scaleY = -1f)
+                            .size(20.dp)
+                            .clickable {
+                                isBottomSheetQueue = true
+                            },
+                        painter = painterResource(R.drawable.ic_queue),
+                        contentDescription = null,
+                        tint = Color.White
+                    )
+                }
+            }
+        }
+        if (isBottomSheetQueue) {
+            WithViewModelStoreOwner(shQueueList.isVisible) {
+                TrackQueueBottomSheet(
+                    modifier = modifier,
+                    sheetState = shQueueList,
+                    playerQueue = state.playerQueue,
+                    isPlay = state.isPlay == true,
+                    playbackName = if (playlistName != DEFAULT_STRING) playlistName else track.name,
+                    currentDevice = activeDevice,
+                    onDismiss = { isBottomSheetQueue = false },
+                    onTrackTap = { tappedTrack ->
+                        vm.playOrPauseMusic(
+                            context = context,
+                            contextUri = contextUri,
+                            uri = tappedTrack.uri ?: "",
+                            progress = 0f,
+                            isPlayed = true,
+                            newTrack = tappedTrack
+                        )
+                    },
+                    onPlayMusic = {
+                        if (state.isPlay == true) {
+                            vm.pauseMusic(context, progressMusic)
+                        } else {
+                            vm.playOrPauseMusic(
+                                context = context,
+                                contextUri = contextUri,
+                                uri = track.uri ?: "",
+                                progress = progressMusic,
+                                isPlayed = true
+                            )
+                        }
+                    }
+                )
             }
         }
     }

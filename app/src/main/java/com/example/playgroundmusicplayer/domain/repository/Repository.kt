@@ -30,5 +30,6 @@ interface Repository {
     suspend fun getCurrentlyPlay(): Flow<Resource<PlaybackDTO>>
     suspend fun saveToActivePlaylist(playlist: Playlist)
     suspend fun getActivePlaylist(): Flow<Playlist>
-    suspend fun getUserQueue(): Flow<PlayerQueueDTO>
+    suspend fun getUserQueue(): Flow<Resource<PlayerQueueDTO>>
+    suspend fun transferPlayback(playbackId: String): Flow<Resource<EmptyDTO>>
 }

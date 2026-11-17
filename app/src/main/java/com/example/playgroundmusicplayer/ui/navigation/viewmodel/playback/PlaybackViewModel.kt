@@ -14,6 +14,7 @@ import com.example.playgroundmusicplayer.domain.usecase.GetDevicesUseCase
 import com.example.playgroundmusicplayer.domain.usecase.GetPlaybackStateUseCase
 import com.example.playgroundmusicplayer.domain.usecase.PauseMusicUseCase
 import com.example.playgroundmusicplayer.domain.usecase.PlayOrResumeMusicUseCase
+import com.example.playgroundmusicplayer.domain.usecase.TransferPlaybackUseCase
 import com.example.playgroundmusicplayer.domain.utils.Resource
 import com.example.playgroundmusicplayer.service.PlaybackService
 import com.example.playgroundmusicplayer.utils.DEFAULT_STRING
@@ -36,10 +37,15 @@ class PlaybackViewModel @Inject constructor(
     private val playOrResumeMusicUseCase: PlayOrResumeMusicUseCase,
     private val pauseMusicUseCase: PauseMusicUseCase,
     private val getDevicesUseCase: GetDevicesUseCase,
-    private val getCurrentlyPlayingUseCase: GetPlaybackStateUseCase
+    private val getPlaybackStateUseCase: GetPlaybackStateUseCase,
+    private val transferPlaybackUseCase: TransferPlaybackUseCase
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(PlaybackUiState())
     val uiState: StateFlow<PlaybackUiState> = _uiState
+
+    fun setTrackUri(contextUri: String, track: Track) {
+        _uiState.update { it.copy(contextUri = contextUri, currentTrack = track) }
+    }
 
     fun getDevice() {
         viewModelScope.launch {
@@ -63,7 +69,7 @@ class PlaybackViewModel @Inject constructor(
     }
 
     fun savePlayerInfo(track: Track) {
-        _uiState.update { it.copy(playerInfo = track) }
+        _uiState.update { it.copy(currentTrack = track) }
     }
 
     fun updatePlaybackAction(playbackAction: Boolean) {
@@ -73,34 +79,41 @@ class PlaybackViewModel @Inject constructor(
     @RequiresApi(Build.VERSION_CODES.O)
     fun playOrResumeMusic(
         context: Context,
+        contextUri: String?,
         uri: String,
         offset: Int? = 1,
         progress: Float? = 0f,
-        device: Devices.Device? = Devices.Device(),
-        isPlayed: Boolean
+        device: Devices.Device = Devices.Device(),
     ) {
         val request = TracksRequest(
+            contextUri = contextUri,
             uri = uri,
             offset = offset ?: 1,
             progress = progress?.toInt()?.secondToMillisecond() ?: 0,
-            deviceId = device?.id ?: DEFAULT_STRING
+            deviceId = device.id ?: DEFAULT_STRING
         )
         viewModelScope.launch {
             playOrResumeMusicUseCase.invoke(request).collect {
                 when (it) {
                     is Resource.Success -> {
-                        if (_uiState.value.device != device) {
-                            _uiState.update { state -> state.copy(device = device) }
-                        } else {
-                            _uiState.update { state -> state.copy(isPlay = isPlayed) }
-                            Intent(context, PlaybackService::class.java).also { service ->
-                                service.putExtra(PLAYBACK_ACTION, PLAY)
-                                service.putExtra(TRACK_INFO, uiState.value.playerInfo)
-                                service.putExtra(PROGRESS_ELAPSED, progress?.toLong())
-                                if (progress == 0f) context.stopService(service)
-                                context.startService(service)
-                            }
+                        _uiState.update { state ->
+                            state.copy(
+                                isPlay = true,
+                                device = device
+                            )
                         }
+                        Intent(context, PlaybackService::class.java).also { service ->
+                            service.putExtra(PLAYBACK_ACTION, PLAY)
+                            service.putExtra(TRACK_INFO, uiState.value.currentTrack)
+                            service.putExtra(PROGRESS_ELAPSED, progress?.toLong())
+                            if (progress == 0f) context.stopService(service)
+                            context.startService(service)
+                        }
+//                        if (_uiState.value.device != device) {
+//                            _uiState.update { state -> state.copy(device = device) }
+//                        } else {
+//
+//                        }
                     }
 
                     is Resource.Error -> {
@@ -120,6 +133,7 @@ class PlaybackViewModel @Inject constructor(
             pauseMusicUseCase.invoke().collect {
                 when (it) {
                     is Resource.Success -> {
+                        Log.d("TAG_PROGRESS_PLAY_VIEWMODEL", progress.toString())
                         _uiState.update { state -> state.copy(isPlay = false) }
                         Intent(context, PlaybackService::class.java).also { service ->
                             service.putExtra(PLAYBACK_ACTION, PAUSE)
@@ -129,6 +143,7 @@ class PlaybackViewModel @Inject constructor(
                     }
 
                     is Resource.Error -> {
+                        Log.d("TAG_ERROR_PAUSE", it.message.toString())
                         _uiState.update { state -> state.copy(isPlay = true) }
                     }
 
@@ -142,16 +157,30 @@ class PlaybackViewModel @Inject constructor(
 
     fun getCurrentlyPlaying(context: Context) {
         viewModelScope.launch {
-            getCurrentlyPlayingUseCase.invoke().collect {
+            getPlaybackStateUseCase.invoke().collect {
                 when (it) {
                     is Resource.Success -> {
                         val data = it.data
                         val track = data?.item?.copy(isCurrentlyPlaying = true)
-                        _uiState.update { state -> state.copy(isPlay = data?.isPlaying ?: false) }
+                        _uiState.update { state ->
+                            state.copy(
+                                isPlay = data?.isPlaying ?: false,
+                                contextUri = data?.context?.uri,
+                                playlistName = data?.playlistName,
+                                device = data?.device
+                            )
+                        }
+                        val isPlaying = it.data?.isPlaying
                         Intent(context, PlaybackService::class.java).also { service ->
-                            service.putExtra(PLAYBACK_ACTION, PLAY)
+                            service.putExtra(
+                                PLAYBACK_ACTION,
+                                if (isPlaying == true) PLAY else PAUSE
+                            )
                             service.putExtra(TRACK_INFO, track)
-                            service.putExtra(PROGRESS_ELAPSED, data?.progressMs?.millisecondsToSecond()?.toLong())
+                            service.putExtra(
+                                PROGRESS_ELAPSED,
+                                data?.progressMs?.millisecondsToSecond()?.toLong()
+                            )
                             context.stopService(service)
                             context.startService(service)
                         }
@@ -163,6 +192,22 @@ class PlaybackViewModel @Inject constructor(
 
                     is Resource.Empty -> {
                         Log.d("TAG_EMPTY", "empty")
+                    }
+                }
+            }
+        }
+    }
+
+    fun transferPlayback(deviceId: String) {
+        viewModelScope.launch {
+            transferPlaybackUseCase.invoke(deviceId).collect {
+                when (it) {
+                    is Resource.Empty -> {}
+                    is Resource.Error -> {
+                        Log.e("TAG_ERROR_TRANSFER_PLAYBACK", it.message.toString())
+                    }
+                    is Resource.Success -> {
+
                     }
                 }
             }

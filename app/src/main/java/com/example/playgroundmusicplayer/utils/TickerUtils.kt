@@ -3,6 +3,7 @@ package com.example.playgroundmusicplayer.utils
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlin.time.Duration.Companion.milliseconds
 
 fun tickerFlow(
     duration: Long,
@@ -10,7 +11,7 @@ fun tickerFlow(
 ): Flow<Long> = flow {
     for (i in initialDuration..duration) {
         emit(i)
-        delay(1000)
+        delay(1000.milliseconds)
     }
 }
 

@@ -67,7 +67,7 @@ class PlaylistViewModel @Inject constructor(
     @RequiresApi(Build.VERSION_CODES.O)
     fun playOrPauseMusic(
         context: Context,
-        offset: Int? = 1,
+        contextUri: String? = "",
         progress: Float? = 0f,
         deviceId: String? = DEFAULT_STRING,
         uri: String,
@@ -75,7 +75,7 @@ class PlaylistViewModel @Inject constructor(
     ) {
         val request = TracksRequest(
             uri = uri,
-            offset = offset ?: 1,
+            contextUri = contextUri,
             progress = progress?.toInt()?.secondToMillisecond() ?: 0,
             deviceId = deviceId ?: DEFAULT_STRING
         )

@@ -16,11 +16,11 @@ interface PlayOrResumeMusicUseCase :
 class PlayOrPauseMusicUseCaseImpl(private val repository: Repository) : PlayOrResumeMusicUseCase {
     override suspend fun invoke(param: TracksRequest): Flow<Resource<EmptyDTO>> {
         val request = PlayerRequest(positionMs = param.progress).also {
-            if (param.uri.contains(Regex.fromLiteral("track"))) {
-                it.uris = listOf(param.uri)
+            if (param.contextUri != null && param.contextUri != "") {
+                it.contextUri = param.contextUri
+                it.offset = PlayerRequest.OffsetData(uri = param.uri)
             } else {
-                it.contextUri = param.uri
-                it.offset = PlayerRequest.OffsetData(param.offset)
+                it.uris = listOf(param.uri)
             }
         }
         return repository.playOrResumeMusic(param.deviceId, request)

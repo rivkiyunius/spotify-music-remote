@@ -4,6 +4,7 @@ import android.app.Service
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import com.example.playgroundmusicplayer.domain.entity.commonentity.Track
 import com.example.playgroundmusicplayer.utils.FINISH_TRACK
 import com.example.playgroundmusicplayer.utils.NEXT
@@ -13,6 +14,7 @@ import com.example.playgroundmusicplayer.utils.PLAYBACK_ACTION
 import com.example.playgroundmusicplayer.utils.PLAYER_TICK
 import com.example.playgroundmusicplayer.utils.PREVIOUS
 import com.example.playgroundmusicplayer.utils.PROGRESS_ELAPSED
+import com.example.playgroundmusicplayer.utils.SYNC_PROGRESS_TRACK
 import com.example.playgroundmusicplayer.utils.TRACK_INFO
 import com.example.playgroundmusicplayer.utils.millisecondsToSecond
 import com.example.playgroundmusicplayer.utils.tickerFlow
@@ -38,10 +40,15 @@ class PlaybackService : Service() {
         when (val action = intent?.getStringExtra(PLAYBACK_ACTION)) {
             PLAY -> playTrack(intent, action)
             NEXT, PREVIOUS -> nextAndPreviousTrack(intent, action)
-            PAUSE -> pausePlayback()
+            PAUSE -> pausePlayback(intent, action)
         }
 
         return START_STICKY
+    }
+
+    override fun onDestroy() {
+        job?.cancel()
+        super.onDestroy()
     }
 
     private fun playTrack(intent: Intent?, playbackAction: String) {
@@ -58,6 +65,7 @@ class PlaybackService : Service() {
             putExtra(TRACK_INFO, data)
             putExtra(PLAYBACK_ACTION, playbackAction)
         }
+        val sequenceListProgress = syncSequence(durationMs)
 
         job = serviceScope.launch {
             tickerFlow(durationMs, progressPlayback)
@@ -65,8 +73,11 @@ class PlaybackService : Service() {
                 .collect {
                     if (it == durationMs) {
                         progressIntent.putExtra(FINISH_TRACK, true)
+                        progressIntent.putExtra(SYNC_PROGRESS_TRACK, false)
                         if (!isFromCurrentlyPlay) job?.cancel()
                     } else {
+                        val isShouldSyncProgress = sequenceListProgress.contains(it)
+                        progressIntent.putExtra(SYNC_PROGRESS_TRACK, isShouldSyncProgress)
                         progressIntent.action = PLAYER_TICK
                         progressIntent.putExtra(PROGRESS_ELAPSED, it)
                         progressPlayback = it
@@ -89,14 +100,19 @@ class PlaybackService : Service() {
             putExtra(TRACK_INFO, data)
             putExtra(PLAYBACK_ACTION, playbackAction)
         }
+        val sequenceListProgress = syncSequence(durationMs)
 
         job = serviceScope.launch {
             tickerFlow(durationMs, progressPlayback)
                 .onEach { currentCoroutineContext().ensureActive() }
                 .collect {
                     if (it == durationMs) {
+                        progressIntent.putExtra(FINISH_TRACK, true)
+                        progressIntent.putExtra(SYNC_PROGRESS_TRACK, false)
                         job?.cancel()
                     } else {
+                        val isShouldSyncProgress = sequenceListProgress.contains(it)
+                        progressIntent.putExtra(SYNC_PROGRESS_TRACK, isShouldSyncProgress)
                         progressIntent.action = PLAYER_TICK
                         progressIntent.putExtra(PROGRESS_ELAPSED, it)
                         progressPlayback = it
@@ -106,12 +122,34 @@ class PlaybackService : Service() {
         }
     }
 
-    private fun pausePlayback() {
+    private fun pausePlayback(intent: Intent?, playbackAction: String) {
+        progressPlayback = intent?.getLongExtra(PROGRESS_ELAPSED, 0L) ?: 0L
+        val data =
+            if (Build.VERSION.SDK_INT > Build.VERSION_CODES.TIRAMISU) intent?.getParcelableExtra(
+                TRACK_INFO,
+                Track::class.java
+            ) else intent?.getParcelableExtra(TRACK_INFO)
+        val progressIntent = Intent().apply {
+            setPackage(packageName)
+            putExtra(TRACK_INFO, data)
+            putExtra(PLAYBACK_ACTION, playbackAction)
+        }
+        Log.d("TAG_PROGRESS_PLAYBACK", progressPlayback.toString())
+        progressIntent.action = PLAYER_TICK
+        progressIntent.putExtra(PROGRESS_ELAPSED, progressPlayback)
+
         job?.cancel()
+        sendBroadcast(progressIntent)
     }
 
-    override fun onDestroy() {
-        job?.cancel()
-        super.onDestroy()
+    private fun syncSequence(progressMs: Long): List<Long> {
+        val progressSequence = mutableListOf<Long>()
+        val initialSequence = progressMs / 10
+        var sequenceValue = 0L
+        for (i in 0..10) {
+            sequenceValue += initialSequence
+            progressSequence.add(i, sequenceValue)
+        }
+        return progressSequence
     }
 }

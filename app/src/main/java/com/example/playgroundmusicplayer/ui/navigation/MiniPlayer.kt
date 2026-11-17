@@ -1,10 +1,12 @@
 package com.example.playgroundmusicplayer.ui.navigation
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,6 +34,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.example.playgroundmusicplayer.R
 import com.example.playgroundmusicplayer.domain.entity.commonentity.Track
@@ -45,6 +48,7 @@ fun MiniPlayer(
     playerEntity: Track,
     progressMusic: Float,
     isPlay: Boolean,
+    currentDevice: String,
     onProgressChange: (Float) -> Unit,
     onClickPlay: () -> Unit,
     onClickDevice: () -> Unit
@@ -56,58 +60,90 @@ fun MiniPlayer(
             .padding(start = 12.dp, end = 12.dp)
             .clip(RoundedCornerShape(4.dp))
     ) {
-        Column(Modifier.padding(0.dp)) {
+        Column(Modifier.padding(0.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(
                 modifier = Modifier
-                    .padding(start = 6.dp, end = 6.dp, top = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                    .padding(start = 6.dp, end = 6.dp, top = 6.dp)
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 AsyncImage(
                     playerEntity.album?.images?.getOrNull(0)?.url ?: DEFAULT_STRING,
                     modifier = Modifier
-                        .size(42.dp)
+                        .size(52.dp)
+                        .padding(end = 12.dp)
                         .clip(RoundedCornerShape(4.dp)),
                     contentDescription = null
                 )
-                Spacer(Modifier.size(12.dp))
-                Column(Modifier.weight(weight = 1f)) {
-                    Text(
-                        playerEntity.name.toString(),
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            color = Color.White,
-                            fontWeight = FontWeight.SemiBold
+                Column(modifier.fillMaxWidth(0.65f).weight(1f)) {
+                    Row(modifier = modifier.basicMarquee(),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            playerEntity.name.toString(),
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                color = Color.White,
+                                fontWeight = FontWeight.SemiBold
+                            )
                         )
+                        Text(
+                            "·",
+                            modifier = Modifier.padding(horizontal = 2.dp),
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontSize = 20.sp,
+                                color = Color.White,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        )
+                        Text(
+                            playerEntity.artists?.joinToString(separator = ", ") { it.name.toString() }
+                                ?: DEFAULT_STRING,
+                            style = MaterialTheme.typography.labelMedium.copy(color = Color.White)
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            modifier = modifier
+                                .padding(end = 2.dp)
+                                .size(20.dp),
+                            painter = painterResource(R.drawable.ic_device_laptop),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            currentDevice,
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+                Row {
+                    Icon(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clickable { onClickDevice() },
+                        painter = painterResource(R.drawable.ic_device_speaker),
+                        tint = Color.White, contentDescription = null
                     )
-                    Text(
-                        playerEntity.artists?.joinToString(separator = ", ") { it.name.toString() }
-                            ?: DEFAULT_STRING,
-                        style = MaterialTheme.typography.labelMedium.copy(color = Color.White)
+                    Spacer(modifier = Modifier.size(8.dp))
+                    Image(
+                        painter = if (isPlay)
+                            painterResource(R.drawable.ic_pause)
+                        else
+                            painterResource(R.drawable.ic_play),
+                        modifier = Modifier
+                            .size(28.dp)
+                            .padding(end = 8.dp)
+                            .clickable { onClickPlay() },
+                        colorFilter = ColorFilter.tint(
+                            color = Color.White,
+                            blendMode = BlendMode.SrcIn
+                        ),
+                        contentDescription = ""
                     )
                 }
-                Icon(
-                    modifier = Modifier
-                        .size(28.dp)
-                        .clickable { onClickDevice() },
-                    painter = painterResource(R.drawable.ic_device_speaker),
-                    tint = Color.White, contentDescription = null
-                )
-                Spacer(modifier = Modifier.size(8.dp))
-                Image(
-                    painter = if (isPlay)
-                        painterResource(R.drawable.ic_pause)
-                    else
-                        painterResource(R.drawable.ic_play),
-                    modifier = Modifier
-                        .size(28.dp)
-                        .padding(end = 8.dp)
-                        .clickable { onClickPlay() },
-                    colorFilter = ColorFilter.tint(
-                        color = Color.White,
-                        blendMode = BlendMode.SrcIn
-                    ),
-                    contentDescription = ""
-                )
             }
             CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
                 Slider(

@@ -96,7 +96,7 @@ fun HomePage(
                     }
                 }
                 item {
-                    Spacer(modifier = Modifier.height(WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 50.dp))
+                    Spacer(modifier = Modifier.height(WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 110.dp))
                 }
             }
         }

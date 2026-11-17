@@ -10,6 +10,7 @@ data class PlayerRequest(
     var positionMs: Int? = DEFAULT_INT
 ) {
     data class OffsetData(
-        var position: Int? = DEFAULT_INT
+        var position: Int? = DEFAULT_INT,
+        var uri: String? = DEFAULT_STRING
     )
 }

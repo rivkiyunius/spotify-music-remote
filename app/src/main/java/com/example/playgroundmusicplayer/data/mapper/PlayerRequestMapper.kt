@@ -20,7 +20,7 @@ class PlayerRequestMapper @Inject constructor(private val offsetMapper: OffsetMa
 class OffsetMapper @Inject constructor() :
     EntityMapperInterface<PlayerRequest.OffsetData, PlayerRequestData.OffsetData> {
     override fun mapEntityToData(entity: PlayerRequest.OffsetData): PlayerRequestData.OffsetData {
-        return PlayerRequestData.OffsetData(entity.position)
+        return PlayerRequestData.OffsetData(entity.uri)
     }
 }
 

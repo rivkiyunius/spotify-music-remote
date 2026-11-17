@@ -5,9 +5,8 @@ import com.example.playgroundmusicplayer.domain.repository.Repository
 import com.example.playgroundmusicplayer.domain.usecase.base.BaseUseCaseWithRequest
 import com.example.playgroundmusicplayer.domain.utils.Resource
 import com.example.playgroundmusicplayer.utils.NEXT
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flowOf
 
 interface NextAndPreviousTrackUseCase : BaseUseCaseWithRequest<Pair<String, String>, Flow<Resource<PlaybackDTO>>> {
@@ -17,12 +16,11 @@ interface NextAndPreviousTrackUseCase : BaseUseCaseWithRequest<Pair<String, Stri
 class NextAndPreviousTrackUseCaseImpl(private val repository: Repository) : NextAndPreviousTrackUseCase {
     override suspend fun invoke(param: Pair<String, String>): Flow<Resource<PlaybackDTO>> {
         val result = if (param.second == NEXT) {
-            repository.skipToNextSong(param.first).first()
+            repository.skipToNextSong(param.first).firstOrNull()
         } else {
-            repository.previousSong(param.first).first()
+            repository.previousSong(param.first).firstOrNull()
         }
 
-        delay(timeMillis = 500L)
         return if (result is Resource.Success<*>) repository.getCurrentlyPlay() else flowOf(
             Resource.Error("Failed to skip to next song")
         )

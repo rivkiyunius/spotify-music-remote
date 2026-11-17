@@ -52,7 +52,7 @@ fun PlaylistPage(
     viewModel: PlaylistViewModel = hiltViewModel(),
     playbackVm: PlaybackViewModel,
     playlistId: String,
-    openDevicesSheet: () -> Unit,
+    openDevicesSheet: (String, Track) -> Unit,
     onBackClick: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -68,17 +68,17 @@ fun PlaylistPage(
         isLoading = state.isLoading,
         playlist = state.playlist,
         onBackClick = onBackClick
-    ) { uri, offset, track ->
+    ) { uri, track ->
         if (playbackState.device == null) {
-            openDevicesSheet()
+            openDevicesSheet(uri, track)
         } else {
             viewModel.saveActivePlaylist(state.playlist ?: Playlist())
             viewModel.playOrPauseMusic(
                 context = context,
                 progress = 0f,
-                offset = offset,
+                contextUri = uri,
                 track = track,
-                uri = uri,
+                uri = track.uri ?: "",
                 deviceId = playbackState.device.id
             )
         }
@@ -93,7 +93,7 @@ fun PlaylistLayout(
     isLoading: Boolean,
     playlist: Playlist?,
     onBackClick: () -> Unit,
-    onClickPlaylist: (String, Int, Track) -> Unit
+    onClickPlaylist: (String, Track) -> Unit
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
@@ -142,8 +142,8 @@ fun PlaylistLayout(
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                     }
-                    showTracks(playlist?.tracks?.items ?: listOf()) { offset, track ->
-                        onClickPlaylist(playlist?.uri ?: DEFAULT_STRING, offset, track)
+                    showTracks(playlist?.tracks?.items ?: listOf()) { track ->
+                        onClickPlaylist(playlist?.uri ?: DEFAULT_STRING, track)
                     }
                 }
             }
@@ -181,13 +181,13 @@ fun HeaderPlaylist(
     }
 }
 
-fun LazyListScope.showTracks(items: List<Tracks.Item>, onClick: (Int, Track) -> Unit) {
+fun LazyListScope.showTracks(items: List<Tracks.Item>, onClick: (Track) -> Unit) {
     items(items.size) { index ->
         items[index].track?.let {
             ItemPlaylist(
                 modifier = Modifier
                     .padding(vertical = 8.dp)
-                    .clickable { onClick(index, it) },
+                    .clickable { onClick(it) },
                 imageUrl = it.album?.images?.getOrNull(0)?.url ?: DEFAULT_STRING,
                 titleTracks = it.name.toString(),
                 artist = it.artists?.joinToString(separator = ", ") { artist -> artist.name.toString() }
