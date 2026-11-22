@@ -6,11 +6,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -60,10 +61,10 @@ fun MiniPlayer(
             .padding(start = 12.dp, end = 12.dp)
             .clip(RoundedCornerShape(4.dp))
     ) {
-        Column(Modifier.padding(0.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
-                    .padding(start = 6.dp, end = 6.dp, top = 6.dp)
+                    .padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 8.dp)
                     .fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
@@ -71,14 +72,20 @@ fun MiniPlayer(
                 AsyncImage(
                     playerEntity.album?.images?.getOrNull(0)?.url ?: DEFAULT_STRING,
                     modifier = Modifier
-                        .size(52.dp)
-                        .padding(end = 12.dp)
-                        .clip(RoundedCornerShape(4.dp)),
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(6.dp)),
                     contentDescription = null
                 )
-                Column(modifier.fillMaxWidth(0.65f).weight(1f)) {
-                    Row(modifier = modifier.basicMarquee(),
-                        verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.padding(4.dp))
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth(0.65f)
+                        .weight(1f)
+                ) {
+                    Row(
+                        modifier = Modifier.basicMarquee(repeatDelayMillis = 500),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
                             playerEntity.name.toString(),
                             style = MaterialTheme.typography.labelMedium.copy(
@@ -105,7 +112,7 @@ fun MiniPlayer(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            modifier = modifier
+                            modifier = Modifier
                                 .padding(end = 2.dp)
                                 .size(20.dp),
                             painter = painterResource(R.drawable.ic_device_laptop),
@@ -125,7 +132,8 @@ fun MiniPlayer(
                             .size(28.dp)
                             .clickable { onClickDevice() },
                         painter = painterResource(R.drawable.ic_device_speaker),
-                        tint = Color.White, contentDescription = null
+                        tint = Color.White,
+                        contentDescription = null
                     )
                     Spacer(modifier = Modifier.size(8.dp))
                     Image(
@@ -145,9 +153,14 @@ fun MiniPlayer(
                     )
                 }
             }
+
             CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
                 Slider(
-                    modifier = Modifier.padding(horizontal = 6.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 6.dp)
+                        .align(Alignment.BottomCenter)
+                        .offset(y = 7.dp),
                     value = progressMusic,
                     onValueChange = { onProgressChange(it) },
                     valueRange = 0f..playerEntity.durationMs.millisecondsToSecond().toFloat(),
@@ -157,16 +170,31 @@ fun MiniPlayer(
                     track = { sliderState ->
                         SliderDefaults.Track(
                             modifier = Modifier.height(2.dp),
-                            sliderState = sliderState, colors = SliderDefaults.colors(
+                            sliderState = sliderState,
+                            colors = SliderDefaults.colors(
                                 activeTrackColor = Color.White,
                                 inactiveTrackColor = Color.Gray
                             ),
                             thumbTrackGapSize = 0.dp,
                             drawStopIndicator = null
                         )
-                    },
+                    }
                 )
             }
         }
     }
+}
+
+@Preview
+@Composable
+fun MiniPlayerPreview() {
+    MiniPlayer(
+        playerEntity = Track(name = "Test Track", durationMs = 180000),
+        progressMusic = 60f,
+        isPlay = true,
+        currentDevice = "MacBook Pro",
+        onProgressChange = {},
+        onClickPlay = {},
+        onClickDevice = {}
+    )
 }

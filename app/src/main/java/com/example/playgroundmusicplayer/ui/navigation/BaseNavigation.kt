@@ -138,7 +138,7 @@ fun BaseNavigation(
         }
     }
 
-    LaunchedEffect(key1 = navigationState.hasBeenLogin) {
+    LaunchedEffect(navigationState.hasBeenLogin) {
         if (navigationState.hasBeenLogin) {
             navController.navigate(Routes.Home) {
                 popUpTo(Routes.Login) {

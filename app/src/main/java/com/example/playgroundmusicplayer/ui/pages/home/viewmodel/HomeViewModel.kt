@@ -111,15 +111,21 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun getPlaylistSectionOne(query: String) {
+        _uiState.update { state -> state.copy(isLoadingSectionOne = true) }
         viewModelScope.launch {
             getSearchPlaylistUseCase.invoke(query).collect {
                 when (it) {
                     is Resource.Success -> {
-                        Log.d("TAG_PLAYLIST", "playlist: ${it.data?.playlists?.items?.size}")
-                        _uiState.update { state -> state.copy(playlistSectionOne = it.data) }
+                        _uiState.update { state ->
+                            state.copy(
+                                isLoadingSectionOne = false,
+                                playlistSectionOne = it.data,
+                            )
+                        }
                     }
 
                     is Resource.Error -> {
+                        _uiState.update { state -> state.copy(isLoadingLastListen = false) }
                         Log.d("TAG_ERROR", it.message.toString())
                     }
 
@@ -132,12 +138,17 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun getPlaylistSectionTwo(query: String) {
+        _uiState.update { state -> state.copy(isLoadingSectionTwo = true) }
         viewModelScope.launch {
             getSearchPlaylistUseCase.invoke(query).collect {
                 when (it) {
                     is Resource.Success -> {
-                        Log.d("TAG_PLAYLIST", "playlist: ${it.data?.playlists?.items?.size}")
-                        _uiState.update { state -> state.copy(playlistSectionTwo = it.data) }
+                        _uiState.update { state ->
+                            state.copy(
+                                isLoadingSectionTwo = false,
+                                playlistSectionTwo = it.data
+                            )
+                        }
                     }
 
                     is Resource.Error -> {
@@ -153,12 +164,17 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun getPlaylistSectionThree(query: String) {
+        _uiState.update { state -> state.copy(isLoadingSectionThree = true) }
         viewModelScope.launch {
             getSearchPlaylistUseCase.invoke(query).collect {
                 when (it) {
                     is Resource.Success -> {
-                        Log.d("TAG_PLAYLIST", "playlist: ${it.data?.playlists?.items?.size}")
-                        _uiState.update { state -> state.copy(playlistSectionThree = it.data) }
+                        _uiState.update { state ->
+                            state.copy(
+                                isLoadingSectionThree = false,
+                                playlistSectionThree = it.data
+                            )
+                        }
                     }
 
                     is Resource.Error -> {
@@ -179,7 +195,7 @@ class HomeViewModel @Inject constructor(
 
     fun getActivePlaylist() {
         viewModelScope.launch {
-            getActivePlaylistUseCase.invoke().collect {  }
+            getActivePlaylistUseCase.invoke().collect { }
         }
     }
 }

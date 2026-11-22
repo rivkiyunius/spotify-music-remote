@@ -20,9 +20,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.playgroundmusicplayer.ui.navigation.Routes
 import com.example.playgroundmusicplayer.ui.pages.home.components.HeadersProfile
-import com.example.playgroundmusicplayer.ui.pages.home.components.HomeSkeleton
+import com.example.playgroundmusicplayer.ui.pages.home.components.LastListenSkeleton
 import com.example.playgroundmusicplayer.ui.pages.home.components.LastListenMusic
 import com.example.playgroundmusicplayer.ui.pages.home.components.SectionHorizontalPlaylist
+import com.example.playgroundmusicplayer.ui.pages.home.components.SectionSkeleton
 import com.example.playgroundmusicplayer.ui.pages.home.viewmodel.HomeViewModel
 
 @RequiresApi(Build.VERSION_CODES.O)
@@ -49,15 +50,17 @@ fun HomePage(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            LazyColumn (
-                contentPadding = PaddingValues(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
+            LazyColumn(
+                contentPadding = PaddingValues(
+                    bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                )
             ) {
                 item {
                     val lastListenModifier = Modifier
                         .height(250.dp)
                         .padding(top = 16.dp)
                     if (state.isLoadingLastListen) {
-                        HomeSkeleton(modifier = lastListenModifier)
+                        LastListenSkeleton(modifier = lastListenModifier)
                     } else {
                         state.userTopArtist?.let {
                             LastListenMusic(
@@ -69,6 +72,11 @@ fun HomePage(
 
                 }
                 item {
+                    if (state.isLoadingSectionOne) {
+                        SectionSkeleton()
+                        return@item
+                    }
+
                     SectionHorizontalPlaylist(
                         modifier.padding(top = 16.dp),
                         titleSection = "Today's biggest hits",
@@ -78,6 +86,11 @@ fun HomePage(
                     }
                 }
                 item {
+                    if (state.isLoadingSectionTwo) {
+                        SectionSkeleton()
+                        return@item
+                    }
+
                     SectionHorizontalPlaylist(
                         modifier.padding(top = 16.dp),
                         titleSection = "Throwback",
@@ -87,6 +100,11 @@ fun HomePage(
                     }
                 }
                 item {
+                    if (state.isLoadingSectionThree) {
+                        SectionSkeleton()
+                        return@item
+                    }
+
                     SectionHorizontalPlaylist(
                         modifier.padding(top = 16.dp),
                         titleSection = "Chill",
@@ -96,7 +114,12 @@ fun HomePage(
                     }
                 }
                 item {
-                    Spacer(modifier = Modifier.height(WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 110.dp))
+                    Spacer(
+                        modifier = Modifier.height(
+                            WindowInsets.navigationBars.asPaddingValues()
+                                .calculateBottomPadding() + 110.dp
+                        )
+                    )
                 }
             }
         }

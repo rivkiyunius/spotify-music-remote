@@ -1,5 +1,6 @@
 package com.example.playgroundmusicplayer.ui.pages.home.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,16 +21,16 @@ import androidx.compose.ui.unit.dp
 import com.example.playgroundmusicplayer.utils.shimmerEffect
 
 @Composable
-fun HomeSkeleton(modifier: Modifier = Modifier) {
+fun LastListenSkeleton(modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .padding(horizontal = 16.dp)
     ) {
         repeat(3) {
             Row(modifier = Modifier.fillMaxWidth()) {
-                LastListenSkeleton(modifier = Modifier.weight(1f))
+                LastListenItemSkeleton(modifier = Modifier.weight(1f))
                 Spacer(modifier = Modifier.width(8.dp))
-                LastListenSkeleton(modifier = Modifier.weight(1f))
+                LastListenItemSkeleton(modifier = Modifier.weight(1f))
             }
             Spacer(modifier = Modifier.height(8.dp))
         }
@@ -37,7 +38,7 @@ fun HomeSkeleton(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun LastListenSkeleton(modifier: Modifier = Modifier) {
+fun LastListenItemSkeleton(modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(4.dp),
@@ -58,5 +59,28 @@ fun LastListenSkeleton(modifier: Modifier = Modifier) {
                     .shimmerEffect()
             )
         }
+    }
+}
+
+@Composable
+fun SectionSkeleton(modifier: Modifier = Modifier) {
+    Column(modifier = modifier.padding(horizontal = 16.dp)) {
+        Box(
+            modifier = Modifier
+                .width(175.dp)
+                .height(32.dp)
+                .shimmerEffect()
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            repeat(8) {
+                Box(
+                    modifier = Modifier
+                        .size(150.dp)
+                        .shimmerEffect()
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(16.dp))
     }
 }

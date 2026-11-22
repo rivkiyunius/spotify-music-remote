@@ -17,5 +17,8 @@ data class HomeUiState(
     val playlistSectionThree: SearchPlaylistDTO? = SearchPlaylistDTO(),
     val devices: Devices? = Devices(),
     val selectedDevice: Devices.Device? = Devices.Device(),
-    val isLoadingLastListen: Boolean = false
+    val isLoadingLastListen: Boolean = false,
+    val isLoadingSectionOne: Boolean = false,
+    val isLoadingSectionTwo: Boolean = false,
+    val isLoadingSectionThree: Boolean = false,
 )

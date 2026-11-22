@@ -109,11 +109,6 @@ class PlaybackViewModel @Inject constructor(
                             if (progress == 0f) context.stopService(service)
                             context.startService(service)
                         }
-//                        if (_uiState.value.device != device) {
-//                            _uiState.update { state -> state.copy(device = device) }
-//                        } else {
-//
-//                        }
                     }
 
                     is Resource.Error -> {
@@ -133,11 +128,11 @@ class PlaybackViewModel @Inject constructor(
             pauseMusicUseCase.invoke().collect {
                 when (it) {
                     is Resource.Success -> {
-                        Log.d("TAG_PROGRESS_PLAY_VIEWMODEL", progress.toString())
                         _uiState.update { state -> state.copy(isPlay = false) }
                         Intent(context, PlaybackService::class.java).also { service ->
                             service.putExtra(PLAYBACK_ACTION, PAUSE)
-                            service.putExtra(PROGRESS_ELAPSED, progress)
+                            service.putExtra(TRACK_INFO, uiState.value.currentTrack)
+                            service.putExtra(PROGRESS_ELAPSED, progress.toLong())
                             context.startService(service)
                         }
                     }
@@ -206,6 +201,7 @@ class PlaybackViewModel @Inject constructor(
                     is Resource.Error -> {
                         Log.e("TAG_ERROR_TRANSFER_PLAYBACK", it.message.toString())
                     }
+
                     is Resource.Success -> {
 
                     }

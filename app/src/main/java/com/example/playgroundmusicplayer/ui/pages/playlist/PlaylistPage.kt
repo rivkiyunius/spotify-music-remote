@@ -1,12 +1,16 @@
 package com.example.playgroundmusicplayer.ui.pages.playlist
 
 import android.os.Build
+import android.util.Log
 import androidx.annotation.RequiresApi
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,9 +26,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -35,7 +44,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil3.compose.AsyncImage
-import com.example.playgroundmusicplayer.domain.entity.commonentity.Owner
 import com.example.playgroundmusicplayer.domain.entity.commonentity.Playlist
 import com.example.playgroundmusicplayer.domain.entity.commonentity.Track
 import com.example.playgroundmusicplayer.domain.entity.commonentity.Tracks
@@ -45,6 +53,7 @@ import com.example.playgroundmusicplayer.ui.pages.playlist.components.PlaylistSk
 import com.example.playgroundmusicplayer.ui.pages.playlist.viewmodel.PlaylistViewModel
 import com.example.playgroundmusicplayer.utils.DEFAULT_STRING
 
+@OptIn(ExperimentalMaterial3Api::class)
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun PlaylistPage(
@@ -56,17 +65,26 @@ fun PlaylistPage(
     onBackClick: () -> Unit,
 ) {
     val context = LocalContext.current
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val state = viewModel.uiState.collectAsState().value
     val playbackState = playbackVm.uiState.collectAsState().value
+    var dynamicImageSize by remember { mutableFloatStateOf(350f) }
 
     LaunchedEffect(playlistId) {
         viewModel.getPlaylist(playlistId)
+    }
+
+    LaunchedEffect(scrollBehavior.state.collapsedFraction) {
+        val fraction = scrollBehavior.state.collapsedFraction * 100
+        dynamicImageSize = if (fraction < 80f) dynamicImageSize - fraction else 80f
     }
 
     PlaylistLayout(
         modifier = modifier,
         isLoading = state.isLoading,
         playlist = state.playlist,
+        scrollBehavior = scrollBehavior,
+        imageSize = dynamicImageSize.toInt(),
         onBackClick = onBackClick
     ) { uri, track ->
         if (playbackState.device == null) {
@@ -92,35 +110,44 @@ fun PlaylistLayout(
     modifier: Modifier = Modifier,
     isLoading: Boolean,
     playlist: Playlist?,
+    scrollBehavior: TopAppBarScrollBehavior,
+    imageSize: Int,
     onBackClick: () -> Unit,
     onClickPlaylist: (String, Track) -> Unit
 ) {
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        playlist?.name.toString(),
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
+            Column {
+                TopAppBar(
+                    title = {
+                        Text(
+                            playlist?.name.toString(),
+                            style = MaterialTheme.typography.titleMedium
                         )
-                    }
-                },
-                scrollBehavior = scrollBehavior,
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surface
+
+                    },
+                    windowInsets = WindowInsets(0),
+                    navigationIcon = {
+                        IconButton(onClick = onBackClick) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back"
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surface
+                    )
                 )
-            )
+                CollapsingHeaderPlaylist(
+                    modifier = modifier,
+                    scrollBehavior = scrollBehavior,
+                    imgUrl = playlist?.images?.getOrNull(0)?.url ?: DEFAULT_STRING,
+                    imageSize = imageSize
+                )
+            }
         }
     ) { innerPadding ->
         Box(modifier = modifier.padding(innerPadding)) {
@@ -134,10 +161,15 @@ fun PlaylistLayout(
                 ) {
                     item {
                         playlist?.let {
-                            HeaderPlaylist(
-                                imgUrl = it.images.getOrNull(0)?.url ?: DEFAULT_STRING,
-                                description = it.description.toString(),
-                                owner = it.owner ?: Owner()
+                            Spacer(modifier = Modifier.height(18.dp))
+                            Text(
+                                it.description.toString(),
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                it.owner?.displayName.toString(),
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.W500)
                             )
                         }
                         Spacer(modifier = Modifier.height(8.dp))
@@ -151,34 +183,38 @@ fun PlaylistLayout(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HeaderPlaylist(
+fun CollapsingHeaderPlaylist(
     modifier: Modifier = Modifier,
     imgUrl: String,
-    description: String,
-    owner: Owner
+    imageSize: Int,
+    scrollBehavior: TopAppBarScrollBehavior
 ) {
-    Column(modifier) {
-        AsyncImage(
-            imgUrl,
-            modifier = Modifier
-                .size(450.dp)
-                .align(Alignment.CenterHorizontally),
-            contentScale = ContentScale.Fit,
-            contentDescription = ""
+    val expandedAppBarHeight = 400.dp
+    TopAppBar(
+        modifier = modifier,
+        title = {
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                AsyncImage(
+                    imgUrl,
+                    modifier = Modifier
+                        .animateContentSize()
+                        .size(350.dp),
+                    contentScale = ContentScale.Fit,
+                    contentDescription = ""
+                )
+            }
+        },
+        scrollBehavior = scrollBehavior,
+        expandedHeight = expandedAppBarHeight,
+        windowInsets = WindowInsets(0, 0, 0, 0),
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = Color.Transparent,
+            scrolledContainerColor = MaterialTheme.colorScheme.surface
         )
-        Spacer(modifier = Modifier.height(18.dp))
-        Text(
-            description,
-            style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.align(Alignment.CenterHorizontally)
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            owner.displayName.toString(),
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.W500)
-        )
-    }
+    )
+
 }
 
 fun LazyListScope.showTracks(items: List<Tracks.Item>, onClick: (Track) -> Unit) {

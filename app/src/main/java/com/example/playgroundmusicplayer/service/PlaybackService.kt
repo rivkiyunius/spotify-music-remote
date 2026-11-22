@@ -124,6 +124,7 @@ class PlaybackService : Service() {
 
     private fun pausePlayback(intent: Intent?, playbackAction: String) {
         progressPlayback = intent?.getLongExtra(PROGRESS_ELAPSED, 0L) ?: 0L
+        Log.d("TAG_PROGRESS_PLAYBACK", progressPlayback.toString())
         val data =
             if (Build.VERSION.SDK_INT > Build.VERSION_CODES.TIRAMISU) intent?.getParcelableExtra(
                 TRACK_INFO,
@@ -134,12 +135,10 @@ class PlaybackService : Service() {
             putExtra(TRACK_INFO, data)
             putExtra(PLAYBACK_ACTION, playbackAction)
         }
-        Log.d("TAG_PROGRESS_PLAYBACK", progressPlayback.toString())
         progressIntent.action = PLAYER_TICK
         progressIntent.putExtra(PROGRESS_ELAPSED, progressPlayback)
-
-        job?.cancel()
         sendBroadcast(progressIntent)
+        job?.cancel()
     }
 
     private fun syncSequence(progressMs: Long): List<Long> {
